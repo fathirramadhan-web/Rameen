@@ -1,0 +1,19 @@
+[package]
+name = "rameen_core"
+version = "1.0.0"
+edition = "2021"
+description = "Native Rust learning engine for Rameen (Japanese Kana/Romaji, SM-2 SRS, JLPT scoring, offline AI Talk evaluator)"
+
+[lib]
+name = "rameen_core"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
