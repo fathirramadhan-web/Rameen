@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'core/rust_bridge.dart';
+import 'screens/onboarding_screen.dart';
 import 'state/app_state.dart';
 import 'theme/rameen_theme.dart';
 import 'widgets/rameen_brand.dart';
@@ -28,7 +29,9 @@ class RameenApp extends StatelessWidget {
             themeMode: state.themeMode,
             theme: RameenTheme.light(textScale: state.textScale),
             darkTheme: RameenTheme.dark(textScale: state.textScale),
-            home: const _BootstrapScreen(),
+            home: state.onboardingComplete
+                ? const _BootstrapScreen()
+                : const OnboardingScreen(),
           );
         },
       ),
