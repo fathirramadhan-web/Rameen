@@ -28,7 +28,6 @@ class _DrillScreenState extends State<DrillScreen> {
   int? _selectedOption;
   bool _answered = false;
   int _correctCount = 0;
-  int _wrongCount = 0;
   int _sessionXp = 0;
   final List<String> _correctVocabIds = [];
   final List<String> _wrongVocabIds = [];
@@ -158,7 +157,6 @@ class _DrillScreenState extends State<DrillScreen> {
         _sessionXp += 15;
         if (q.vocabId != null) _correctVocabIds.add(q.vocabId!);
       } else {
-        _wrongCount += 1;
         if (q.vocabId != null) _wrongVocabIds.add(q.vocabId!);
       }
     });

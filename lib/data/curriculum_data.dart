@@ -783,7 +783,7 @@ class CurriculumData {
     StampItem(id: 'sweets_02', category: 'Wagashi Sweets', nameJp: 'たい焼き', nameEn: 'Taiyaki', icon: Icons.bakery_dining_rounded, tint: Color(0xFFC97A34)),
     StampItem(id: 'sweets_03', category: 'Wagashi Sweets', nameJp: 'かき氷', nameEn: 'Kakigori', icon: Icons.icecream_rounded, tint: Color(0xFF3E84B8)),
     StampItem(id: 'sweets_04', category: 'Wagashi Sweets', nameJp: 'どら焼き', nameEn: 'Dorayaki', icon: Icons.cookie_rounded, tint: Color(0xFFA05B28)),
-    StampItem(id: 'trad_01', category: 'Tradition', nameJp: '鳥居', nameEn: 'Torii Gate', icon: Icons.temple_shinto_rounded, tint: Color(0xFFD94826)),
+    StampItem(id: 'trad_01', category: 'Tradition', nameJp: '鳥居', nameEn: 'Torii Gate', icon: Icons.temple_buddhist_rounded, tint: Color(0xFFD94826)),
     StampItem(id: 'trad_02', category: 'Tradition', nameJp: '桜', nameEn: 'Sakura', icon: Icons.local_florist_rounded, tint: Color(0xFFE3789B)),
     StampItem(id: 'trad_03', category: 'Tradition', nameJp: 'だるま', nameEn: 'Daruma Doll', icon: Icons.sentiment_very_satisfied_rounded, tint: Color(0xFFC7332A)),
     StampItem(id: 'trad_04', category: 'Tradition', nameJp: '提灯', nameEn: 'Paper Lantern', icon: Icons.lightbulb_rounded, tint: Color(0xFFE89B2D)),
