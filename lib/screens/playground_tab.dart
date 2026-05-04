@@ -307,7 +307,8 @@ class PlaygroundTab extends StatelessWidget {
                     const SizedBox(height: 16),
                     ElevatedButton.icon(
                       onPressed: () => _openRadioPlayer(context, ep),
-                      icon: const Icon(Icons.play_arrow_rounded, size: 26),
+                      icon: const Icon(Icons.play_arrow_rounded,
+                          size: 26, color: Colors.white),
                       label: Text(state.t('Listen', 'Dengarkan')),
                     ),
                     Align(

@@ -385,7 +385,7 @@ class _LibraryTabState extends State<LibraryTab> {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 14,
           mainAxisSpacing: 16,
-          childAspectRatio: 0.88,
+          childAspectRatio: 0.78,
           children: [
             _WordbookGridTile(
               title: state.t('Words learned', 'Kata dikuasai'),
