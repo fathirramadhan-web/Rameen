@@ -263,14 +263,16 @@ class _DrillScreenState extends State<DrillScreen> {
   void _showAskAiExplain(DrillQuestion q) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            22, 18, 22, MediaQuery.of(ctx).padding.bottom + 22),
-        child: Column(
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(22, 18, 22, 22),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -307,6 +309,7 @@ class _DrillScreenState extends State<DrillScreen> {
               ),
             ),
           ],
+          ),
         ),
       ),
     );

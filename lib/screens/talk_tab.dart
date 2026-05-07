@@ -23,14 +23,16 @@ class _TalkTabState extends State<TalkTab> {
     final state = AppStateScope.of(context);
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            24, 22, 24, MediaQuery.of(ctx).padding.bottom + 20),
-        child: Column(
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 22, 24, 20),
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -90,6 +92,7 @@ class _TalkTabState extends State<TalkTab> {
               ),
             ),
           ],
+          ),
         ),
       ),
     );

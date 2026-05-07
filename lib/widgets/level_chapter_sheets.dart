@@ -17,7 +17,7 @@ Future<void> showLevelSelectorSheet(
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
-    builder: (ctx) => Padding(
+    builder: (ctx) => SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(
         22,
         14,
@@ -363,7 +363,8 @@ Future<void> showPlanShowcaseSheet(BuildContext context) {
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
     ),
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setSheetState) => Column(
+      builder: (ctx, setSheetState) => SingleChildScrollView(
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
@@ -524,6 +525,7 @@ Future<void> showPlanShowcaseSheet(BuildContext context) {
             ),
           ),
         ],
+      ),
       ),
     ),
   );

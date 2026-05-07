@@ -23,90 +23,102 @@ class PlaygroundTab extends StatelessWidget {
     final state = AppStateScope.of(context);
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
       ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-            20, 14, 20, MediaQuery.of(ctx).padding.bottom + 20),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 42,
-              height: 4,
-              decoration: BoxDecoration(
-                color: Theme.of(ctx).dividerColor,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
+      builder: (ctx) => SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.78,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  state.t('Episodes', 'Semua Episode'),
-                  style: const TextStyle(
-                      fontSize: 20, fontWeight: FontWeight.w900),
+                Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Theme.of(ctx).dividerColor,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
-                const Spacer(),
-                Text(
-                  state.currentLevel.code,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: RameenColors.primary,
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Text(
+                      state.t('Episodes', 'Semua Episode'),
+                      style: const TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w900),
+                    ),
+                    const Spacer(),
+                    Text(
+                      state.currentLevel.code,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: RameenColors.primary,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ...CurriculumData.radioEpisodes.reversed.map(
+                  (ep) => ListTile(
+                    contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                    leading: Container(
+                      width: 50,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [
+                            RameenColors.primary,
+                            RameenColors.primaryDark
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text('rameen',
+                              style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 10)),
+                          Text('RADIO',
+                              style: TextStyle(
+                                  color: Colors.white70,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 8)),
+                        ],
+                      ),
+                    ),
+                    title: Text(
+                      '#${ep.number} ${ep.titleJp}',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 16),
+                    ),
+                    subtitle: Text(
+                        '${ep.dateLabel} · ${ep.durationMin} min · ${ep.titleEn}'),
+                    trailing: state.completedRadioEpisodeIds.contains(ep.id)
+                        ? const Icon(Icons.check_circle_rounded,
+                            color: RameenColors.jade)
+                        : const Icon(Icons.play_circle_fill_rounded,
+                            color: RameenColors.primary, size: 30),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      _openRadioPlayer(context, ep);
+                    },
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            ...CurriculumData.radioEpisodes.reversed.map(
-              (ep) => ListTile(
-                contentPadding: const EdgeInsets.symmetric(vertical: 4),
-                leading: Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [RameenColors.primary, RameenColors.primaryDark],
-                    ),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  alignment: Alignment.center,
-                  child: const Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text('rameen',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 10)),
-                      Text('RADIO',
-                          style: TextStyle(
-                              color: Colors.white70,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 8)),
-                    ],
-                  ),
-                ),
-                title: Text(
-                  '#${ep.number} ${ep.titleJp}',
-                  style: const TextStyle(
-                      fontWeight: FontWeight.w800, fontSize: 16),
-                ),
-                subtitle: Text('${ep.dateLabel} · ${ep.durationMin} min · ${ep.titleEn}'),
-                trailing: state.completedRadioEpisodeIds.contains(ep.id)
-                    ? const Icon(Icons.check_circle_rounded,
-                        color: RameenColors.jade)
-                    : const Icon(Icons.play_circle_fill_rounded,
-                        color: RameenColors.primary, size: 30),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _openRadioPlayer(context, ep);
-                },
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
