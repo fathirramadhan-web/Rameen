@@ -407,8 +407,8 @@ class _LibraryTabState extends State<LibraryTab> {
             _WordbookGridTile(
               title: state.t('Words you missed', 'Kata terlewat'),
               subtitle: state.t(
-                'Words you miss land here for SM-2 review.',
-                'Kata yang salah masuk sini untuk review SM-2.',
+                'Words you miss land here for spaced review.',
+                'Kata yang salah masuk sini untuk diulang.',
               ),
               count: missedWords.length,
               color: RameenColors.crimson,
@@ -526,8 +526,8 @@ class _LibraryTabState extends State<LibraryTab> {
           icon: const Icon(Icons.explore_outlined, color: RameenColors.primary),
           label: Text(
             state.t(
-              'Browse all ${state.currentLevel.code} vocabulary & SM-2 flashcards',
-              'Jelajahi semua kosakata ${state.currentLevel.code} & flashcard SM-2',
+              'Browse all ${state.currentLevel.code} vocabulary & flashcards',
+              'Jelajahi semua kosakata ${state.currentLevel.code} & flashcard',
             ),
           ),
         ),
@@ -965,7 +965,7 @@ class WordListDetailScreen extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.style_rounded),
                     label: Text(
-                        'Study ${effectiveWords.length} Words · Rust SM-2 Flashcards'),
+                        'Study ${effectiveWords.length} Words · Flashcards'),
                   ),
                 ),
                 Expanded(
@@ -1103,14 +1103,16 @@ class _Sm2FlashcardScreenState extends State<Sm2FlashcardScreen> {
   String? _lastSrsNote;
 
   void _rate(int quality) {
-    final res = RustCoreBridge.instance.computeSm2(
-      repetitions: 1,
-      intervalDays: 1,
-      easeFactor: 2.5,
-      quality: quality,
-    );
     final state = AppStateScope.of(context);
     final word = widget.words[_idx];
+    final prev = state.getWordSrsState(word.id);
+    final res = RustCoreBridge.instance.computeSm2(
+      repetitions: (prev['repetitions'] as num?)?.toInt() ?? 0,
+      intervalDays: (prev['interval_days'] as num?)?.toInt() ?? 0,
+      easeFactor: (prev['ease_factor'] as num?)?.toDouble() ?? 2.5,
+      quality: quality,
+    );
+    state.saveWordSrsState(word.id, res);
     if (quality >= 3) {
       state.learnedWordIds.add(word.id);
       state.missedWordIds.remove(word.id);
@@ -1121,7 +1123,7 @@ class _Sm2FlashcardScreenState extends State<Sm2FlashcardScreen> {
 
     setState(() {
       _lastSrsNote =
-          'Rust SM-2 → Next review: ${res['next_label']} (EF ${res['ease_factor']}, Mastery ${res['mastery_percent']}%)';
+          'Next review: ${res['next_label']} · Mastery ${res['mastery_percent']}%';
       if (_idx + 1 < widget.words.length) {
         _idx += 1;
         _revealed = false;

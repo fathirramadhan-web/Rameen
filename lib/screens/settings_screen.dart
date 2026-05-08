@@ -48,7 +48,10 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  RustCoreBridge.instance.coreVersion,
+                  state.t(
+                    'All JLPT N5–N1 features unlocked',
+                    'Semua fitur JLPT N5–N1 terbuka',
+                  ),
                   style: TextStyle(
                     fontSize: 13.5,
                     color: Theme.of(context)
@@ -138,8 +141,8 @@ class SettingsScreen extends StatelessWidget {
                   icon: Icons.help_outline_rounded,
                   title: state.t('Help and legal', 'Bantuan & legal'),
                   subtitle: state.t(
-                    'Rust FFI engine diagnostics, licenses, about',
-                    'Diagnostik Rust FFI, lisensi, tentang Rameen',
+                    'Help, licenses, app version & about',
+                    'Bantuan, lisensi, versi aplikasi & tentang',
                   ),
                   onTap: () => _showAboutDialog(context),
                 ),
@@ -270,7 +273,7 @@ class SettingsScreen extends StatelessWidget {
                 controller: apiCtrl,
                 decoration: InputDecoration(
                   labelText: 'Optional Gemini API Key (for live AI Talk)',
-                  hintText: 'Leave empty to use built-in Rust offline tutor',
+                  hintText: 'Leave empty to use built-in offline tutor',
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14)),
                 ),

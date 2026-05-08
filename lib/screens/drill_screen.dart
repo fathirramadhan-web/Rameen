@@ -302,7 +302,7 @@ class _DrillScreenState extends State<DrillScreen> {
             ),
             const SizedBox(height: 12),
             Text(
-              'Romaji via Rust Core: ${RustCoreBridge.instance.kanaToRomaji(q.mainText)}',
+              'Romaji: ${RustCoreBridge.instance.kanaToRomaji(q.mainText)}',
               style: TextStyle(
                 fontSize: 12.5,
                 color: Theme.of(ctx).colorScheme.onSurface.withValues(alpha: 0.6),

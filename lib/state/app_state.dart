@@ -62,6 +62,9 @@ class AppState extends ChangeNotifier {
   // Local Posts (Profile -> Posts)
   List<Map<String, String>> userPosts = [];
 
+  // Per-word Spaced Repetition (SM-2) card states persisted locally
+  Map<String, Map<String, dynamic>> srsCards = {};
+
   bool get isId => appLanguage == 'id';
 
   String t(String en, String id) => isId ? id : en;
@@ -133,6 +136,14 @@ class AppState extends ChangeNotifier {
           decoded.map((e) => Map<String, String>.from(e as Map)).toList();
     }
 
+    final srsRaw = _prefs?.getString('srsCards');
+    if (srsRaw != null) {
+      final decoded = jsonDecode(srsRaw) as Map<String, dynamic>;
+      srsCards = decoded.map(
+        (k, v) => MapEntry(k, Map<String, dynamic>.from(v as Map)),
+      );
+    }
+
     targetExamDate = _prefs?.getString('targetExamDate') ?? 'Dec 6, 2026';
     final tm = _prefs?.getString('themeMode') ?? 'light';
     themeMode = tm == 'dark'
@@ -181,6 +192,7 @@ class AppState extends ChangeNotifier {
         'mockHistory', jsonEncode(mockHistory.map((e) => e.toJson()).toList()));
     await p.setString('avatar', jsonEncode(avatar.toJson()));
     await p.setString('userPosts', jsonEncode(userPosts));
+    await p.setString('srsCards', jsonEncode(srsCards));
     await p.setString('targetExamDate', targetExamDate);
     await p.setString(
       'themeMode',
@@ -370,6 +382,22 @@ class AppState extends ChangeNotifier {
       'date': 'Just now',
       'level': currentLevel.code,
     });
+    _save();
+    notifyListeners();
+  }
+
+  Map<String, dynamic> getWordSrsState(String wordId) {
+    return srsCards[wordId] ??
+        const {
+          'repetitions': 0,
+          'interval_days': 0,
+          'ease_factor': 2.5,
+          'mastery_percent': 0,
+        };
+  }
+
+  void saveWordSrsState(String wordId, Map<String, dynamic> next) {
+    srsCards[wordId] = next;
     _save();
     notifyListeners();
   }

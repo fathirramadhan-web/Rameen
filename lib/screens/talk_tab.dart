@@ -57,7 +57,7 @@ class _TalkTabState extends State<TalkTab> {
             _InfoBullet(
               icon: Icons.memory_rounded,
               text:
-                  'Offline Rust FFI Engine evaluates politeness, particles, and Romaji-to-Kana conversion locally on-device.',
+                  'On-device evaluation checks politeness, particles, and converts Romaji to Kana locally.',
             ),
             const SizedBox(height: 12),
             _InfoBullet(

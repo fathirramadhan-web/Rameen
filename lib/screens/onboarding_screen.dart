@@ -310,8 +310,8 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
             const SizedBox(height: 8),
             Text(
               state.t(
-                'Powered by native Rust FFI — learn offline, track SRS mastery, and pass JLPT.',
-                'Didukung engine Rust FFI — belajar offline, pantau SRS, dan lulus JLPT.',
+                'Learn Japanese offline, master JLPT N5–N1, and practice every day.',
+                'Belajar bahasa Jepang offline, kuasai JLPT N5–N1, dan berlatih setiap hari.',
               ),
               style: TextStyle(
                 fontSize: 14,

@@ -233,7 +233,7 @@ class _KanaInvadersScreenState extends State<KanaInvadersScreen> {
                   ),
                   const SizedBox(width: 12),
                   const Text(
-                    'RUST ENGINE SCORING ACTIVE',
+                    'COMBO SCORING ACTIVE',
                     style: TextStyle(
                       fontFamily: 'DotGothic16',
                       color: Colors.white38,

@@ -71,7 +71,7 @@ class MockTestTab extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: const Text(
-                        'Rust Scaled JLPT Engine',
+                        'Free All-Access',
                         style: TextStyle(
                           color: RameenColors.inkDark,
                           fontWeight: FontWeight.w800,
@@ -825,7 +825,7 @@ class _MockExamScreenState extends State<MockExamScreen> {
                       child: Text(
                         _qIdx + 1 < widget.questions.length
                             ? 'Next Question'
-                            : 'Submit & Grade (Rust)',
+                            : 'Submit & Grade',
                       ),
                     ),
                   ),
@@ -908,7 +908,7 @@ class MockResultReportScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Section Breakdown (Rust FFI)',
+                  const Text('Section Breakdown',
                       style:
                           TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
                   const SizedBox(height: 10),
