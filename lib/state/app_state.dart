@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../data/curriculum_data.dart';
 import '../models/models.dart';
 
 class AppState extends ChangeNotifier {
@@ -158,6 +159,13 @@ class AppState extends ChangeNotifier {
     textScale = _prefs?.getDouble('textScale') ?? 1.0;
     geminiApiKey = _prefs?.getString('geminiApiKey') ?? '';
 
+    final chapters = CurriculumData.chaptersForLevel(currentLevel);
+    if (currentChapterIndex < 0 ||
+        currentChapterIndex >= chapters.length ||
+        !isChapterUnlocked(chapters, currentChapterIndex)) {
+      currentChapterIndex = highestUnlockedChapterIndex(chapters);
+    }
+
     notifyListeners();
   }
 
@@ -231,15 +239,95 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  String lessonKey(String chapterId, int stepIndex) =>
+      '${chapterId}_step_$stepIndex';
+
+  int completedLessonsInChapter(String chapterId, {int? maxLessons}) {
+    final steps = <int>{};
+    for (final id in completedLessonIds) {
+      if (id.startsWith('${chapterId}_step_')) {
+        final n = int.tryParse(id.substring('${chapterId}_step_'.length));
+        if (n != null) steps.add(n);
+      } else if (id.startsWith('${chapterId}_l')) {
+        final n = int.tryParse(id.substring('${chapterId}_l'.length));
+        if (n != null) steps.add(n);
+      }
+    }
+    if (maxLessons != null && steps.length > maxLessons) return maxLessons;
+    return steps.length;
+  }
+
+  bool isStepCompleted(String chapterId, int stepIndex) {
+    return completedLessonIds.contains(lessonKey(chapterId, stepIndex)) ||
+        completedLessonIds.contains('${chapterId}_l$stepIndex');
+  }
+
+  bool isChapterCompleted(StudyChapter chapter) {
+    return completedLessonsInChapter(chapter.id) >= chapter.totalLessons;
+  }
+
+  bool isChapterUnlocked(List<StudyChapter> chapters, int index) {
+    if (index <= 0) return true;
+    if (index >= chapters.length) return false;
+    for (int i = 0; i < index; i++) {
+      if (!isChapterCompleted(chapters[i])) return false;
+    }
+    return true;
+  }
+
+  int highestUnlockedChapterIndex(List<StudyChapter> chapters) {
+    int last = 0;
+    for (int i = 0; i < chapters.length; i++) {
+      if (isChapterUnlocked(chapters, i)) {
+        last = i;
+      } else {
+        break;
+      }
+    }
+    return last;
+  }
+
+  int completedChaptersCount(List<StudyChapter> chapters) {
+    return chapters.where(isChapterCompleted).length;
+  }
+
   void setLevel(JlptLevel level) {
     currentLevel = level;
-    currentChapterIndex = 0;
+    final chapters = CurriculumData.chaptersForLevel(level);
+    currentChapterIndex = highestUnlockedChapterIndex(chapters);
     _save();
     notifyListeners();
   }
 
-  void setChapterIndex(int idx) {
+  bool setChapterIndex(int idx) {
+    final chapters = CurriculumData.chaptersForLevel(currentLevel);
+    if (idx < 0 || idx >= chapters.length) return false;
+    if (!isChapterUnlocked(chapters, idx)) return false;
     currentChapterIndex = idx;
+    _save();
+    notifyListeners();
+    return true;
+  }
+
+  void completeChapterSteps({
+    required List<StudyChapter> chaptersToComplete,
+    required int earnedXp,
+    String? unlockStampId,
+    bool advanceToNext = true,
+  }) {
+    for (final ch in chaptersToComplete) {
+      for (int s = 1; s <= ch.totalLessons; s++) {
+        completedLessonIds.add(lessonKey(ch.id, s));
+      }
+    }
+    todayXp += earnedXp;
+    totalXp += earnedXp;
+    if (streakDays == 0) streakDays = 1;
+    if (unlockStampId != null) unlockedStampIds.add(unlockStampId);
+    if (advanceToNext) {
+      final levelChapters = CurriculumData.chaptersForLevel(currentLevel);
+      currentChapterIndex = highestUnlockedChapterIndex(levelChapters);
+    }
     _save();
     notifyListeners();
   }

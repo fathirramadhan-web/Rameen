@@ -32,12 +32,19 @@ class _HomeTabState extends State<HomeTab> {
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
     final chapters = CurriculumData.chaptersForLevel(state.currentLevel);
-    final safeIdx = state.currentChapterIndex.clamp(0, chapters.length - 1);
+    final rawIdx = state.currentChapterIndex.clamp(0, chapters.length - 1);
+    final safeIdx = state.isChapterUnlocked(chapters, rawIdx)
+        ? rawIdx
+        : state.highestUnlockedChapterIndex(chapters);
     final chapter = chapters[safeIdx];
-    final completedInChapter = state.completedLessonIds
-        .where((id) => id.startsWith(chapter.id))
-        .length;
-    final currentDay = (state.completedLessonIds.length + 1).clamp(1, 24);
+    final completedInChapter = state.completedLessonsInChapter(
+      chapter.id,
+      maxLessons: chapter.totalLessons,
+    );
+    final isChapterDone = completedInChapter >= chapter.totalLessons;
+    final hasNextChapter = safeIdx + 1 < chapters.length;
+    final nextStep = (completedInChapter + 1).clamp(1, chapter.totalLessons);
+    final currentDay = (state.completedLessonIds.length + 1).clamp(1, 32);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Column(
@@ -63,6 +70,7 @@ class _HomeTabState extends State<HomeTab> {
                             builder: (_) => DrillScreen(
                               chapter: chapters.first,
                               isSkipTest: true,
+                              skipBothKana: true,
                             ),
                           ),
                         ),
@@ -268,12 +276,24 @@ class _HomeTabState extends State<HomeTab> {
                       dayNumber: currentDay,
                       chapter: chapter,
                       completedCount: completedInChapter,
-                      onStartDrill: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => DrillScreen(chapter: chapter),
-                        ),
-                      ),
+                      isChapterDone: isChapterDone,
+                      nextChapterTitle:
+                          hasNextChapter ? chapters[safeIdx + 1].title : null,
+                      onStartDrill: () {
+                        if (isChapterDone && hasNextChapter) {
+                          state.setChapterIndex(safeIdx + 1);
+                          return;
+                        }
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DrillScreen(
+                              chapter: chapter,
+                              stepIndex: nextStep,
+                            ),
+                          ),
+                        );
+                      },
                       onOpenMock: widget.onOpenMockTest,
                     ),
 
@@ -284,10 +304,13 @@ class _HomeTabState extends State<HomeTab> {
                       avatar: state.avatar,
                       chapter: chapter,
                       completedCount: completedInChapter,
-                      onTapActiveNode: () => Navigator.push(
+                      onTapStep: (stepNumber) => Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => DrillScreen(chapter: chapter),
+                          builder: (_) => DrillScreen(
+                            chapter: chapter,
+                            stepIndex: stepNumber,
+                          ),
                         ),
                       ),
                     ),
@@ -367,6 +390,8 @@ class _DailyLessonBubbleCard extends StatelessWidget {
   final int dayNumber;
   final StudyChapter chapter;
   final int completedCount;
+  final bool isChapterDone;
+  final String? nextChapterTitle;
   final VoidCallback onStartDrill;
   final VoidCallback onOpenMock;
 
@@ -374,6 +399,8 @@ class _DailyLessonBubbleCard extends StatelessWidget {
     required this.dayNumber,
     required this.chapter,
     required this.completedCount,
+    required this.isChapterDone,
+    this.nextChapterTitle,
     required this.onStartDrill,
     required this.onOpenMock,
   });
@@ -481,9 +508,14 @@ class _DailyLessonBubbleCard extends StatelessWidget {
               ElevatedButton(
                 onPressed: onStartDrill,
                 child: Text(
-                  completedCount > 0
-                      ? state.t('Continue Climbing', 'Lanjut Belajar')
-                      : state.t('Start Today\'s Drill', 'Mulai Latihan Hari Ini'),
+                  isChapterDone && nextChapterTitle != null
+                      ? state.t('Next: $nextChapterTitle', 'Lanjut: $nextChapterTitle')
+                      : completedCount > 0
+                          ? state.t(
+                              'Continue · Step ${completedCount + 1}/${chapter.totalLessons}',
+                              'Lanjut · Langkah ${completedCount + 1}/${chapter.totalLessons}',
+                            )
+                          : state.t('Start Today\'s Drill', 'Mulai Latihan Hari Ini'),
                 ),
               ),
               const SizedBox(height: 8),
@@ -523,35 +555,39 @@ class _ClimbPathNodes extends StatelessWidget {
   final AvatarConfig avatar;
   final StudyChapter chapter;
   final int completedCount;
-  final VoidCallback onTapActiveNode;
+  final void Function(int stepNumber) onTapStep;
 
   const _ClimbPathNodes({
     required this.avatar,
     required this.chapter,
     required this.completedCount,
-    required this.onTapActiveNode,
+    required this.onTapStep,
   });
 
   @override
   Widget build(BuildContext context) {
+    final activeStep = completedCount >= 4 ? 4 : completedCount + 1;
     final steps = [
-      (offsetX: 0.42, label: 'Step 1 · ${chapter.title}', active: true, locked: false),
-      (offsetX: -0.35, label: 'Step 2 · Listening & Audio', active: false, locked: completedCount < 1),
-      (offsetX: 0.25, label: 'Step 3 · Speed Review', active: false, locked: completedCount < 2),
-      (offsetX: -0.22, label: 'Summit Check · Stamp', active: false, locked: completedCount < 3),
+      (step: 1, offsetX: 0.42, label: 'Step 1 · ${chapter.title}'),
+      (step: 2, offsetX: -0.35, label: 'Step 2 · Listening & Audio'),
+      (step: 3, offsetX: 0.25, label: 'Step 3 · Speed Review'),
+      (step: 4, offsetX: -0.22, label: 'Summit Check · Stamp'),
     ];
 
     return Column(
       children: steps.map((s) {
+        final done = s.step <= completedCount;
+        final active = s.step == activeStep;
+        final locked = s.step > activeStep;
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 14),
           child: Align(
             alignment: Alignment(s.offsetX, 0),
             child: GestureDetector(
-              onTap: s.locked ? null : onTapActiveNode,
+              onTap: locked ? null : () => onTapStep(s.step),
               child: Column(
                 children: [
-                  if (s.active)
+                  if (active)
                     Stack(
                       alignment: Alignment.bottomCenter,
                       clipBehavior: Clip.none,
@@ -561,7 +597,7 @@ class _ClimbPathNodes extends StatelessWidget {
                           width: 112,
                           height: 62,
                           decoration: BoxDecoration(
-                            color: RameenColors.primary,
+                            color: done ? RameenColors.jade : RameenColors.primary,
                             borderRadius: BorderRadius.circular(56),
                             border: Border.all(
                               color: Colors.white.withValues(alpha: 0.8),
@@ -569,16 +605,20 @@ class _ClimbPathNodes extends StatelessWidget {
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: RameenColors.primaryDark
+                                color: (done
+                                        ? RameenColors.jade
+                                        : RameenColors.primaryDark)
                                     .withValues(alpha: 0.45),
                                 blurRadius: 0,
                                 offset: const Offset(0, 7),
                               ),
                             ],
                           ),
-                          child: const Center(
-                            child: Icon(Icons.star_rounded,
-                                color: Colors.white, size: 30),
+                          child: Center(
+                            child: Icon(
+                                done ? Icons.check_rounded : Icons.star_rounded,
+                                color: Colors.white,
+                                size: 30),
                           ),
                         ),
                         // Full-body Pixel Avatar standing on stepping stone!
@@ -597,9 +637,11 @@ class _ClimbPathNodes extends StatelessWidget {
                       width: 82,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: s.locked
+                        color: locked
                             ? Colors.grey.shade400
-                            : RameenColors.amber,
+                            : done
+                                ? RameenColors.jade
+                                : RameenColors.amber,
                         borderRadius: BorderRadius.circular(42),
                         border: Border.all(
                           color: Colors.white.withValues(alpha: 0.7),
@@ -613,7 +655,7 @@ class _ClimbPathNodes extends StatelessWidget {
                         ],
                       ),
                       child: Icon(
-                        s.locked ? Icons.lock_rounded : Icons.check_rounded,
+                        locked ? Icons.lock_rounded : Icons.check_rounded,
                         color: Colors.white,
                         size: 22,
                       ),
@@ -631,9 +673,15 @@ class _ClimbPathNodes extends StatelessWidget {
                     ),
                     child: Text(
                       s.label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
+                        color: locked
+                            ? Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: 0.45)
+                            : null,
                       ),
                     ),
                   ),

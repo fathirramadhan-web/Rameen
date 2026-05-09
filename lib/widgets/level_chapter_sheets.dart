@@ -52,57 +52,64 @@ Future<void> showLevelSelectorSheet(
             ),
           ),
           const SizedBox(height: 16),
-          InkWell(
-            onTap: () {
-              Navigator.pop(ctx);
-              onStartSkipTest?.call();
-            },
-            borderRadius: BorderRadius.circular(18),
-            child: Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: RameenColors.primaryLight,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: RameenColors.primary, width: 1.5),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          state.t(
-                            'Can you already read hiragana and katakana?',
-                            'Sudah bisa membaca hiragana dan katakana?',
+          if (onStartSkipTest != null &&
+              state.currentLevel == JlptLevel.n5 &&
+              (!state.isChapterCompleted(
+                      CurriculumData.chaptersForLevel(JlptLevel.n5)[0]) ||
+                  !state.isChapterCompleted(
+                      CurriculumData.chaptersForLevel(JlptLevel.n5)[1]))) ...[
+            InkWell(
+              onTap: () {
+                Navigator.pop(ctx);
+                onStartSkipTest.call();
+              },
+              borderRadius: BorderRadius.circular(18),
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: RameenColors.primaryLight,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: RameenColors.primary, width: 1.5),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            state.t(
+                              'Can you already read hiragana and katakana?',
+                              'Sudah bisa membaca hiragana dan katakana?',
+                            ),
+                            style: const TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: RameenColors.inkDark,
+                            ),
                           ),
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: RameenColors.inkDark,
+                          const SizedBox(height: 4),
+                          Text(
+                            state.t(
+                              'Take a 2-minute test and skip ahead',
+                              'Ikuti tes 2 menit dan langsung lompat bab',
+                            ),
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: RameenColors.inkMuted,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          state.t(
-                            'Take a 2-minute test and skip ahead',
-                            'Ikuti tes 2 menit dan langsung lompat bab',
-                          ),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: RameenColors.inkMuted,
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const Icon(Icons.chevron_right_rounded,
-                      color: RameenColors.primary),
-                ],
+                    const Icon(Icons.chevron_right_rounded,
+                        color: RameenColors.primary),
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 14),
+            const SizedBox(height: 14),
+          ],
           ...JlptLevel.values.map((lvl) {
             final selected = state.currentLevel == lvl;
             return Padding(
@@ -176,7 +183,7 @@ Future<void> showLevelSelectorSheet(
 /// Bottom sheet to pick a study chapter on the Home mountain path
 Future<void> showChapterPickerSheet(BuildContext context) {
   final state = AppStateScope.of(context);
-  final chapters = CurriculumData.chaptersForLevel(state.currentLevel);
+  String? lockedWarning;
 
   return showModalBottomSheet(
     context: context,
@@ -186,162 +193,263 @@ Future<void> showChapterPickerSheet(BuildContext context) {
       borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       side: BorderSide(color: RameenColors.primary, width: 2),
     ),
-    builder: (ctx) => DraggableScrollableSheet(
-      initialChildSize: 0.72,
-      minChildSize: 0.45,
-      maxChildSize: 0.9,
-      expand: false,
-      builder: (_, scrollCtrl) => Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
-            child: Row(
-              children: [
-                Text(
-                  state.t('Pick a chapter', 'Pilih bab'),
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const Spacer(),
-                Text(
-                  'DAY ${state.completedLessonIds.length} / 24',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Theme.of(ctx).colorScheme.onSurface.withValues(alpha: 0.6),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListView.separated(
-              controller: scrollCtrl,
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-              itemCount: chapters.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (_, idx) {
-                final ch = chapters[idx];
-                final isCurrent = idx == state.currentChapterIndex;
-                final unlocked = idx <= state.currentChapterIndex + 2 ||
-                    state.completedLessonIds.isNotEmpty;
-                return InkWell(
-                  onTap: () {
-                    state.setChapterIndex(idx);
-                    Navigator.pop(ctx);
-                  },
-                  borderRadius: BorderRadius.circular(18),
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: Theme.of(ctx).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: isCurrent
-                            ? RameenColors.primary
-                            : Theme.of(ctx).dividerColor,
-                        width: isCurrent ? 2.4 : 1.3,
-                      ),
+    builder: (ctx) => AnimatedBuilder(
+      animation: state,
+      builder: (ctx, _) {
+        final chapters = CurriculumData.chaptersForLevel(state.currentLevel);
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) => DraggableScrollableSheet(
+            initialChildSize: 0.72,
+            minChildSize: 0.45,
+            maxChildSize: 0.9,
+            expand: false,
+            builder: (_, scrollCtrl) => Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
+              child: Row(
+                children: [
+                  Text(
+                    state.t('Pick a chapter', 'Pilih bab'),
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
                     ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            color: unlocked
-                                ? RameenColors.primary
-                                : RameenColors.primary.withValues(alpha: 0.35),
-                            borderRadius: BorderRadius.circular(13),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            ch.badge,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 19,
-                              fontFamily: 'KleeOne',
-                            ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '${state.completedChaptersCount(chapters)} / ${chapters.length} ${state.t('chapters', 'bab')}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: Theme.of(ctx)
+                          .colorScheme
+                          .onSurface
+                          .withValues(alpha: 0.6),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (lockedWarning != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                child: Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: RameenColors.amberLight,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: RameenColors.amber.withValues(alpha: 0.65),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.lock_outline_rounded,
+                          size: 18, color: RameenColors.primaryDark),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          lockedWarning!,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: RameenColors.inkDark,
                           ),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                ch.title,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            Expanded(
+              child: ListView.separated(
+                controller: scrollCtrl,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                itemCount: chapters.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (_, idx) {
+                  final ch = chapters[idx];
+                  final isCurrent = idx == state.currentChapterIndex;
+                  final completedSteps = state.completedLessonsInChapter(
+                    ch.id,
+                    maxLessons: ch.totalLessons,
+                  );
+                  final isCompleted = completedSteps >= ch.totalLessons;
+                  final unlocked = state.isChapterUnlocked(chapters, idx);
+                  return Opacity(
+                    opacity: unlocked ? 1.0 : 0.58,
+                    child: InkWell(
+                      onTap: () {
+                        if (!unlocked) {
+                          final prev = idx > 0 ? chapters[idx - 1] : ch;
+                          final prevDone = state.completedLessonsInChapter(
+                            prev.id,
+                            maxLessons: prev.totalLessons,
+                          );
+                          setSheetState(() {
+                            lockedWarning = state.t(
+                              'Complete "${prev.title}" ($prevDone/${prev.totalLessons}) first to unlock "${ch.title}".',
+                              'Selesaikan "${prev.title}" ($prevDone/${prev.totalLessons}) terlebih dahulu untuk membuka "${ch.title}".',
+                            );
+                          });
+                          return;
+                        }
+                        if (state.setChapterIndex(idx)) {
+                          Navigator.pop(ctx);
+                        }
+                      },
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        padding: const EdgeInsets.all(14),
+                        decoration: BoxDecoration(
+                          color: unlocked
+                              ? Theme.of(ctx).colorScheme.surface
+                              : Theme.of(ctx)
+                                  .colorScheme
+                                  .surfaceContainerHighest
+                                  .withValues(alpha: 0.45),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: isCurrent
+                                ? RameenColors.primary
+                                : Theme.of(ctx).dividerColor,
+                            width: isCurrent ? 2.4 : 1.3,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 46,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: isCompleted
+                                    ? RameenColors.jade
+                                    : unlocked
+                                        ? RameenColors.primary
+                                        : RameenColors.primary
+                                            .withValues(alpha: 0.28),
+                                borderRadius: BorderRadius.circular(13),
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                ch.badge,
                                 style: const TextStyle(
-                                  fontSize: 16,
+                                  color: Colors.white,
                                   fontWeight: FontWeight.w800,
+                                  fontSize: 19,
+                                  fontFamily: 'KleeOne',
                                 ),
                               ),
-                              const SizedBox(height: 2),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    ch.title,
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    ch.subtitle,
+                                    style: TextStyle(
+                                      fontSize: 12.5,
+                                      color: Theme.of(ctx)
+                                          .colorScheme
+                                          .onSurface
+                                          .withValues(alpha: 0.6),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            if (isCurrent)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 11, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: RameenColors.primary,
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: Text(
+                                  isCompleted
+                                      ? state.t('Done', 'Selesai')
+                                      : state.t('Today', 'Hari ini'),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              )
+                            else if (isCompleted)
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 9, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: RameenColors.jadeLight,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(Icons.check_rounded,
+                                        size: 14, color: RameenColors.jade),
+                                    const SizedBox(width: 3),
+                                    Text(
+                                      '$completedSteps/${ch.totalLessons}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: 12,
+                                        color: RameenColors.jade,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            else if (unlocked)
                               Text(
-                                ch.subtitle,
+                                '$completedSteps/${ch.totalLessons}',
                                 style: TextStyle(
-                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
                                   color: Theme.of(ctx)
                                       .colorScheme
                                       .onSurface
                                       .withValues(alpha: 0.6),
                                 ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                              )
+                            else
+                              Icon(
+                                Icons.lock_rounded,
+                                size: 20,
+                                color: Theme.of(ctx)
+                                    .colorScheme
+                                    .onSurface
+                                    .withValues(alpha: 0.45),
                               ),
-                            ],
-                          ),
+                          ],
                         ),
-                        const SizedBox(width: 8),
-                        if (isCurrent)
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 11, vertical: 5),
-                            decoration: BoxDecoration(
-                              color: RameenColors.primary,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Text(
-                              state.t('Today', 'Hari ini'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                                fontSize: 12,
-                              ),
-                            ),
-                          )
-                        else if (unlocked)
-                          Text(
-                            '${ch.totalLessons}',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: Theme.of(ctx)
-                                  .colorScheme
-                                  .onSurface
-                                  .withValues(alpha: 0.55),
-                            ),
-                          )
-                        else
-                          Icon(
-                            Icons.lock_rounded,
-                            size: 20,
-                            color: Theme.of(ctx)
-                                .colorScheme
-                                .onSurface
-                                .withValues(alpha: 0.4),
-                          ),
-                      ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
+          ],
+        ),
           ),
-        ],
-      ),
+        );
+      },
     ),
   );
 }

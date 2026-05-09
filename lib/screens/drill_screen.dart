@@ -9,12 +9,16 @@ import '../theme/rameen_theme.dart';
 
 class DrillScreen extends StatefulWidget {
   final StudyChapter chapter;
+  final int stepIndex;
   final bool isSkipTest;
+  final bool skipBothKana;
 
   const DrillScreen({
     super.key,
     required this.chapter,
+    this.stepIndex = 1,
     this.isSkipTest = false,
+    this.skipBothKana = false,
   });
 
   @override
@@ -52,15 +56,33 @@ class _DrillScreenState extends State<DrillScreen> {
     super.dispose();
   }
 
+  List<String> _activeKanaRowsForStep() {
+    switch (widget.stepIndex) {
+      case 1:
+        return const ['a', 'ka'];
+      case 2:
+        return const ['sa', 'ta'];
+      case 3:
+        return const ['na', 'ha'];
+      default:
+        return const ['ma', 'ya', 'ra', 'wa', 'n'];
+    }
+  }
+
   List<DrillQuestion> _buildQuestions() {
-    final rng = Random(widget.chapter.id.hashCode);
+    final rng = Random(widget.chapter.id.hashCode + widget.stepIndex * 31);
     if (widget.chapter.isKana || widget.isSkipTest) {
       final list = widget.chapter.isKatakana
           ? CurriculumData.katakanaList
           : CurriculumData.hiraganaList;
-      final focus = widget.isSkipTest ? list.take(15).toList() : list.take(5).toList();
+      final activeRows = _activeKanaRowsForStep();
+      final stepPool = list.where((k) => activeRows.contains(k.row)).toList();
+      final focus = widget.isSkipTest
+          ? list.take(20).toList()
+          : (stepPool.isNotEmpty ? stepPool : list.take(10).toList());
       final result = <DrillQuestion>[];
-      for (int i = 0; i < (widget.isSkipTest ? 10 : 8); i++) {
+      final count = widget.isSkipTest ? 10 : 8;
+      for (int i = 0; i < count; i++) {
         final target = focus[i % focus.length];
         final distractors = list
             .where((k) => k.romaji != target.romaji)
@@ -97,7 +119,7 @@ class _DrillScreenState extends State<DrillScreen> {
     final items = selected.take(8).toList();
     return items.asMap().entries.map((entry) {
       final v = entry.value;
-      final askReading = entry.key.isEven;
+      final askReading = (entry.key + widget.stepIndex).isEven;
       final others = CurriculumData.vocabBank
           .where((o) => o.id != v.id)
           .toList()
@@ -165,17 +187,58 @@ class _DrillScreenState extends State<DrillScreen> {
   void _nextQuestion() {
     if (_qIndex + 1 >= _questions.length) {
       final state = AppStateScope.of(context);
+      final acc = ((_correctCount / _questions.length) * 100).round();
+      final passThreshold = widget.isSkipTest ? 75 : 60;
+      final passed = acc >= passThreshold;
       final stampIdx =
           (state.completedLessonIds.length) % CurriculumData.allStamps.length;
       final stamp = CurriculumData.allStamps[stampIdx];
-      state.recordDrillResult(
-        lessonId: '${widget.chapter.id}_l${state.completedLessonIds.length + 1}',
-        earnedXp: _sessionXp,
-        correctVocabIds: _correctVocabIds,
-        wrongVocabIds: _wrongVocabIds,
-        unlockStampId: stamp.id,
+
+      if (!passed) {
+        state.addXp((_sessionXp ~/ 2).clamp(5, 50));
+        _showFailedDialog(acc, passThreshold);
+        return;
+      }
+
+      if (widget.isSkipTest) {
+        final chapters = CurriculumData.chaptersForLevel(state.currentLevel);
+        final toComplete = widget.skipBothKana && chapters.length >= 2
+            ? [chapters[0], chapters[1]]
+            : [widget.chapter];
+        state.completeChapterSteps(
+          chaptersToComplete: toComplete,
+          earnedXp: _sessionXp,
+          unlockStampId: stamp.id,
+        );
+      } else {
+        state.recordDrillResult(
+          lessonId: state.lessonKey(widget.chapter.id, widget.stepIndex),
+          earnedXp: _sessionXp,
+          correctVocabIds: _correctVocabIds,
+          wrongVocabIds: _wrongVocabIds,
+          unlockStampId: stamp.id,
+        );
+      }
+
+      final chapters = CurriculumData.chaptersForLevel(state.currentLevel);
+      final curIdx = chapters.indexWhere((c) => c.id == widget.chapter.id);
+      final chapterCompleted = state.isChapterCompleted(widget.chapter);
+      final targetNextIdx = (widget.isSkipTest && widget.skipBothKana)
+          ? state.highestUnlockedChapterIndex(chapters)
+          : (curIdx + 1);
+      final nextChapter = (chapterCompleted &&
+              curIdx >= 0 &&
+              targetNextIdx > curIdx &&
+              targetNextIdx < chapters.length)
+          ? chapters[targetNextIdx]
+          : null;
+
+      _showSummaryDialog(
+        stamp,
+        acc: acc,
+        nextChapter: nextChapter,
+        nextChapterIndex: targetNextIdx,
       );
-      _showSummaryDialog(stamp);
       return;
     }
     setState(() {
@@ -186,8 +249,8 @@ class _DrillScreenState extends State<DrillScreen> {
     _startTimerIfNeeded();
   }
 
-  void _showSummaryDialog(StampItem stamp) {
-    final acc = ((_correctCount / _questions.length) * 100).round();
+  void _showFailedDialog(int acc, int threshold) {
+    final state = AppStateScope.of(context);
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -198,16 +261,89 @@ class _DrillScreenState extends State<DrillScreen> {
             Container(
               width: 68,
               height: 68,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
+                color: RameenColors.crimsonLight,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.refresh_rounded,
+                  color: RameenColors.crimson, size: 36),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              state.t('Keep Practicing!', 'Terus Berlatih!'),
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22),
+            ),
+          ],
+        ),
+        content: Text(
+          state.t(
+            'You scored $acc%. Score at least $threshold% to complete this ${widget.isSkipTest ? "skip test" : "step"}.',
+            'Skor Anda $acc%. Dapatkan minimal $threshold% untuk menyelesaikan ${widget.isSkipTest ? "tes lompat ini" : "langkah ini"}.',
+          ),
+          textAlign: TextAlign.center,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.pop(context);
+            },
+            child: Text(state.t('Back', 'Kembali')),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              setState(() {
+                _qIndex = 0;
+                _selectedOption = null;
+                _answered = false;
+                _correctCount = 0;
+                _sessionXp = 0;
+                _correctVocabIds.clear();
+                _wrongVocabIds.clear();
+                _questions = _buildQuestions();
+                _progressTrack
+                  ..clear()
+                  ..addAll(List<bool?>.filled(_questions.length, null));
+              });
+              _startTimerIfNeeded();
+            },
+            child: Text(state.t('Retry', 'Coba Lagi')),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSummaryDialog(
+    StampItem stamp, {
+    required int acc,
+    StudyChapter? nextChapter,
+    int? nextChapterIndex,
+  }) {
+    final state = AppStateScope.of(context);
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Column(
+          children: [
+            Container(
+              width: 68,
+              height: 68,
+              decoration: const BoxDecoration(
                 color: RameenColors.primaryLight,
                 shape: BoxShape.circle,
               ),
               child: Icon(stamp.icon, color: stamp.tint, size: 36),
             ),
             const SizedBox(height: 12),
-            const Text(
-              'Step Complete!',
-              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22),
+            Text(
+              nextChapter != null
+                  ? state.t('Chapter Complete!', 'Bab Selesai!')
+                  : state.t('Step Complete!', 'Langkah Selesai!'),
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 22),
             ),
           ],
         ),
@@ -222,6 +358,37 @@ class _DrillScreenState extends State<DrillScreen> {
                 color: RameenColors.primary,
               ),
             ),
+            if (nextChapter != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: RameenColors.jadeLight,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.lock_open_rounded,
+                        color: RameenColors.jade, size: 20),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        state.t(
+                          'Next chapter unlocked: ${nextChapter.title}',
+                          'Bab berikutnya terbuka: ${nextChapter.title}',
+                        ),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                          color: RameenColors.jade,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.all(12),
@@ -234,12 +401,14 @@ class _DrillScreenState extends State<DrillScreen> {
                 children: [
                   Icon(Icons.approval_rounded, color: stamp.tint, size: 20),
                   const SizedBox(width: 8),
-                  Text(
-                    'Stamp unlocked: ${stamp.nameEn} (${stamp.nameJp})',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13,
-                      color: RameenColors.inkDark,
+                  Flexible(
+                    child: Text(
+                      'Stamp unlocked: ${stamp.nameEn} (${stamp.nameJp})',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: RameenColors.inkDark,
+                      ),
                     ),
                   ),
                 ],
@@ -248,13 +417,28 @@ class _DrillScreenState extends State<DrillScreen> {
           ],
         ),
         actions: [
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              Navigator.pop(context);
-            },
-            child: const Text('Back to Climb'),
-          ),
+          if (nextChapter != null && nextChapterIndex != null)
+            ElevatedButton(
+              onPressed: () {
+                state.setChapterIndex(nextChapterIndex);
+                Navigator.pop(ctx);
+                Navigator.pop(context);
+              },
+              child: Text(
+                state.t(
+                  'Continue to ${nextChapter.title}',
+                  'Lanjut ke ${nextChapter.title}',
+                ),
+              ),
+            )
+          else
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(ctx);
+                Navigator.pop(context);
+              },
+              child: Text(state.t('Back to Climb', 'Kembali')),
+            ),
         ],
       ),
     );
@@ -328,7 +512,11 @@ class _DrillScreenState extends State<DrillScreen> {
     final kanaSource = widget.chapter.isKatakana
         ? CurriculumData.katakanaList
         : CurriculumData.hiraganaList;
-    final todayFive = kanaSource.take(5).toList();
+    final activeRows = _activeKanaRowsForStep();
+    final todayFive = kanaSource
+        .where((k) => activeRows.contains(k.row))
+        .take(5)
+        .toList();
     final cols = const ['n', 'wa', 'ra', 'ya', 'ma', 'ha', 'na', 'ta', 'sa', 'ka', 'a'];
 
     return Scaffold(
@@ -338,7 +526,9 @@ class _DrillScreenState extends State<DrillScreen> {
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
-          '${widget.chapter.title} · Lesson 1',
+          widget.isSkipTest
+              ? '${widget.chapter.title} · Skip Test'
+              : '${widget.chapter.title} · Step ${widget.stepIndex}',
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
         centerTitle: true,
@@ -553,7 +743,7 @@ class _DrillScreenState extends State<DrillScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: cols.map((colKey) {
                   final chars = kanaSource.where((k) => k.row == colKey).toList();
-                  final isToday = colKey == 'a';
+                  final isToday = activeRows.contains(colKey);
                   return Expanded(
                     child: Column(
                       children: [
