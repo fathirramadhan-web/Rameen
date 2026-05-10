@@ -346,9 +346,14 @@ class _TalkTabState extends State<TalkTab> {
             ),
           ),
         ),
-        // Bottom Pinned Start Button
+        // Bottom Pinned Start Button (clears floating Mini Radio Bar when active)
         Padding(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
+          padding: EdgeInsets.fromLTRB(
+            18,
+            8,
+            18,
+            state.activeRadioEpisodeId != null ? 98 : 14,
+          ),
           child: ElevatedButton(
             onPressed: () => _showConsentAndStart(scenario),
             child: Text(state.t('Start conversation', 'Mulai percakapan')),

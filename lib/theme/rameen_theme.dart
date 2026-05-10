@@ -76,6 +76,7 @@ class RameenTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: RameenColors.primary,
           foregroundColor: Colors.white,
+          iconColor: Colors.white,
           elevation: 0,
           minimumSize: const Size.fromHeight(54),
           shape: RoundedRectangleBorder(
@@ -142,6 +143,7 @@ class RameenTheme {
         style: ElevatedButton.styleFrom(
           backgroundColor: RameenColors.primary,
           foregroundColor: Colors.white,
+          iconColor: Colors.white,
           elevation: 0,
           minimumSize: const Size.fromHeight(54),
           shape: RoundedRectangleBorder(

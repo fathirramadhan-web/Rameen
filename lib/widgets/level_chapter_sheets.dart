@@ -609,12 +609,21 @@ Future<void> showPlanShowcaseSheet(BuildContext context) {
                           ],
                         ),
                       ),
-                      Text(
-                        prices[selectedPlan].$2,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15,
-                          color: RameenColors.jade,
+                      const SizedBox(width: 12),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: RameenColors.jadeLight,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          prices[selectedPlan].$2,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 12.5,
+                            color: RameenColors.jade,
+                          ),
                         ),
                       ),
                     ],

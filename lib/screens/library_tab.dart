@@ -955,7 +955,11 @@ class WordListDetailScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
                   child: ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: accent),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: Colors.white,
+                      iconColor: Colors.white,
+                    ),
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -963,7 +967,7 @@ class WordListDetailScreen extends StatelessWidget {
                             Sm2FlashcardScreen(words: effectiveWords, title: title),
                       ),
                     ),
-                    icon: const Icon(Icons.style_rounded),
+                    icon: const Icon(Icons.style_rounded, color: Colors.white),
                     label: Text(
                         'Study ${effectiveWords.length} Words · Flashcards'),
                   ),

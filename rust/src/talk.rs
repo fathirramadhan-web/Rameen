@@ -32,6 +32,9 @@ pub fn evaluate_talk_turn(req: &TalkEvalRequest) -> TalkEvalResponse {
 
     let has_polite = normalized.contains("です")
         || normalized.contains("ます")
+        || normalized.contains("ました")
+        || normalized.contains("ません")
+        || normalized.contains("でした")
         || normalized.contains("ください")
         || normalized.contains("お願いします")
         || normalized.contains("ありがとう");
@@ -40,8 +43,15 @@ pub fn evaluate_talk_turn(req: &TalkEvalRequest) -> TalkEvalResponse {
         || normalized.contains('を')
         || normalized.contains('に')
         || normalized.contains('で')
-        || normalized.contains('の');
-    let has_question = normalized.contains('か') || normalized.contains('？') || normalized.contains('?');
+        || normalized.contains('の')
+        || normalized.contains("から")
+        || normalized.contains("まで");
+    let has_question = normalized.ends_with('か')
+        || normalized.ends_with("か。")
+        || normalized.ends_with("か？")
+        || normalized.ends_with("か?")
+        || normalized.contains('？')
+        || normalized.contains('?');
 
     let mut accuracy: i32 = 72;
     let mut grammar: i32 = 70;
@@ -74,7 +84,7 @@ pub fn evaluate_talk_turn(req: &TalkEvalRequest) -> TalkEvalResponse {
     } else if has_question {
         "Great polite question! Your particle usage and sentence flow look natural.".to_string()
     } else {
-        "Excellent polite Japanese! Try asking a follow-up question with 〜ですか？".to_string()
+        "Excellent polite Japanese! Your sentence structure and particles read naturally.".to_string()
     };
 
     let (reply_jp, reply_en) = match (req.scenario_id.as_str(), req.turn_index % 3) {

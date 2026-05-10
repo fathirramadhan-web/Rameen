@@ -175,5 +175,23 @@ mod tests {
         });
         assert!(resp.grammar_score >= 85);
         assert_eq!(resp.completed_goal_index, Some(0));
+        assert!(!resp.feedback.contains("question"));
+
+        let chip_resp = talk::evaluate_talk_turn(&talk::TalkEvalRequest {
+            user_text: "インドネシアから来ました。".into(),
+            scenario_id: "self_intro".into(),
+            turn_index: 0,
+            level: "N5".into(),
+        });
+        assert!(chip_resp.feedback.contains("Excellent polite Japanese"));
+        assert!(!chip_resp.feedback.contains("question"));
+
+        let q_resp = talk::evaluate_talk_turn(&talk::TalkEvalRequest {
+            user_text: "お名前は何ですか？".into(),
+            scenario_id: "self_intro".into(),
+            turn_index: 1,
+            level: "N5".into(),
+        });
+        assert!(q_resp.feedback.contains("question"));
     }
 }

@@ -504,7 +504,11 @@ class _KotobaDashScreenState extends State<KotobaDashScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                for (final item in [(0, '◀ LEFT'), (1, '▲ MID'), (2, 'RIGHT ▶')])
+                for (final item in [
+                  (0, 'LEFT', Icons.chevron_left_rounded),
+                  (1, 'MID', Icons.keyboard_arrow_up_rounded),
+                  (2, 'RIGHT', Icons.chevron_right_rounded),
+                ])
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -516,10 +520,26 @@ class _KotobaDashScreenState extends State<KotobaDashScreen> {
                           foregroundColor: _lane == item.$1
                               ? RameenColors.arcadeBg
                               : Colors.white,
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
                         ),
                         onPressed: () => setState(() => _lane = item.$1),
-                        child: Text(item.$2,
-                            style: const TextStyle(fontFamily: 'DotGothic16')),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (item.$1 != 2) Icon(item.$3, size: 20),
+                              Text(
+                                item.$2,
+                                style: const TextStyle(
+                                  fontFamily: 'DotGothic16',
+                                  fontSize: 15,
+                                ),
+                              ),
+                              if (item.$1 == 2) Icon(item.$3, size: 20),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),

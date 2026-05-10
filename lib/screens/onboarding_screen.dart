@@ -274,7 +274,7 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  void _submitQuick() {
     final state = AppStateScope.of(context);
     final email = _emailCtrl.text.trim().isEmpty
         ? 'learner@rameen.app'
@@ -288,40 +288,67 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
     if (Navigator.canPop(context)) Navigator.pop(context);
   }
 
+  void _submitEmailForm() {
+    final state = AppStateScope.of(context);
+    if (!_validEmail) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(state.t(
+            'Please enter a valid email address.',
+            'Masukkan alamat email yang valid.',
+          )),
+        ),
+      );
+      return;
+    }
+    if (!_hasMinLen) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(state.t(
+            'Password must be at least 8 characters.',
+            'Kata sandi minimal 8 karakter.',
+          )),
+        ),
+      );
+      return;
+    }
+    _submitQuick();
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = AppStateScope.of(context);
     return Scaffold(
       appBar: AppBar(),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+        padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Center(child: RameenWordmark(fontSize: 32)),
-            const SizedBox(height: 20),
+            const Center(child: RameenWordmark(fontSize: 30)),
+            const SizedBox(height: 14),
             Text(
               _isLogin
                   ? state.t('Welcome back', 'Selamat datang kembali')
                   : state.t('Create Account', 'Buat Akun'),
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 6),
             Text(
               state.t(
                 'Learn Japanese offline, master JLPT N5–N1, and practice every day.',
                 'Belajar bahasa Jepang offline, kuasai JLPT N5–N1, dan berlatih setiap hari.',
               ),
               style: TextStyle(
-                fontSize: 14,
+                fontSize: 13.5,
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.65),
               ),
               textAlign: TextAlign.center,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
             OutlinedButton.icon(
-              onPressed: _submit,
+              onPressed: _submitQuick,
               icon: const Icon(Icons.g_mobiledata_rounded,
                   size: 30, color: RameenColors.primary),
               label: Text(
@@ -330,7 +357,7 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
                     : state.t('Sign up with Google', 'Daftar dengan Google'),
               ),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 14),
             Row(
               children: [
                 const Expanded(child: Divider()),
@@ -346,7 +373,7 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
                 const Expanded(child: Divider()),
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             TextField(
               controller: _emailCtrl,
               keyboardType: TextInputType.emailAddress,
@@ -356,7 +383,7 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
               ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 12),
             TextField(
               controller: _passCtrl,
               obscureText: _obscure,
@@ -371,27 +398,27 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
               ),
             ),
             if (!_isLogin) ...[
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               _ValidationRow(
                 ok: _hasMinLen,
                 label: state.t('At least 8 characters', 'Minimal 8 karakter'),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               _ValidationRow(
                 ok: _validEmail,
                 label: state.t('Valid email address', 'Alamat email valid'),
               ),
             ],
-            const SizedBox(height: 22),
+            const SizedBox(height: 16),
             ElevatedButton(
-              onPressed: _submit,
+              onPressed: _submitEmailForm,
               child: Text(
                 _isLogin
                     ? state.t('Log In', 'Masuk')
                     : state.t('Create Account', 'Buat Akun'),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 6),
             TextButton(
               onPressed: () => setState(() => _isLogin = !_isLogin),
               child: Text(

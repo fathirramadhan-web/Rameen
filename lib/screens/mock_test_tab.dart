@@ -478,7 +478,7 @@ class MockExamScreen extends StatefulWidget {
 class _MockExamScreenState extends State<MockExamScreen> {
   int _qIdx = 0;
   final Map<int, int> _answers = {};
-  late bool _showFurigana = true;
+  bool _showFurigana = false;
   late int _remainingSec;
   int _elapsedSec = 0;
   Timer? _timer;
@@ -562,6 +562,39 @@ class _MockExamScreenState extends State<MockExamScreen> {
     );
   }
 
+  Future<void> _confirmExitExam() async {
+    if (_answers.isEmpty) {
+      if (mounted) Navigator.pop(context);
+      return;
+    }
+    final state = AppStateScope.of(context);
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(state.t('Leave Mock Exam?', 'Keluar dari Simulasi?')),
+        content: Text(
+          state.t(
+            'You have answered ${_answers.length} of ${widget.questions.length} questions. Leaving now will discard your current test progress.',
+            'Kamu sudah menjawab ${_answers.length} dari ${widget.questions.length} soal. Keluar sekarang akan menghapus progres simulasi ini.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(state.t('Keep Testing', 'Lanjutkan')),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(state.t('Leave', 'Keluar')),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) {
+      Navigator.pop(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final q = widget.questions[_qIdx];
@@ -569,15 +602,20 @@ class _MockExamScreenState extends State<MockExamScreen> {
     final progress = (_qIdx + 1) / widget.questions.length;
     const letters = ['A', 'B', 'C', 'D'];
 
-    return Scaffold(
-      body: Column(
-        children: [
-          RameenCurvedHeader(
-            title: widget.modeLabel,
-            leading: IconButton(
-              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
-              onPressed: () => Navigator.pop(context),
-            ),
+    return PopScope(
+      canPop: _answers.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmExitExam();
+      },
+      child: Scaffold(
+        body: Column(
+          children: [
+            RameenCurvedHeader(
+              title: widget.modeLabel,
+              leading: IconButton(
+                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+                onPressed: _confirmExitExam,
+              ),
             trailing: GestureDetector(
               onTap: () => setState(() => _showFurigana = !_showFurigana),
               child: Container(
@@ -646,16 +684,16 @@ class _MockExamScreenState extends State<MockExamScreen> {
           ),
           Expanded(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.all(18),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
               child: Column(
                 children: [
                   // JLPT Question Sheet Card
                   Container(
                     width: double.infinity,
-                    padding: const EdgeInsets.all(20),
+                    padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: Theme.of(context).dividerColor),
                     ),
                     child: Column(
@@ -664,7 +702,7 @@ class _MockExamScreenState extends State<MockExamScreen> {
                         Text(
                           q.sectionJp,
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context)
                                 .colorScheme
@@ -672,12 +710,12 @@ class _MockExamScreenState extends State<MockExamScreen> {
                                 .withValues(alpha: 0.6),
                           ),
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 6),
                         RichText(
                           text: TextSpan(
                             style: TextStyle(
-                              fontSize: 21,
-                              height: 1.5,
+                              fontSize: 18,
+                              height: 1.4,
                               fontWeight: FontWeight.w700,
                               color: Theme.of(context).colorScheme.onSurface,
                             ),
@@ -697,11 +735,11 @@ class _MockExamScreenState extends State<MockExamScreen> {
                           ),
                         ),
                         if (_showFurigana) ...[
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 5),
                           Text(
                             q.furiganaSentence,
                             style: TextStyle(
-                              fontSize: 13.5,
+                              fontSize: 12.5,
                               color: Theme.of(context)
                                   .colorScheme
                                   .onSurface
@@ -710,14 +748,14 @@ class _MockExamScreenState extends State<MockExamScreen> {
                           ),
                         ],
                         const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 14),
-                          child: Divider(),
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Divider(height: 1),
                         ),
                         Text(
                           q.instructionJp,
                           style: TextStyle(
-                            fontSize: 14,
-                            height: 1.5,
+                            fontSize: 12.5,
+                            height: 1.35,
                             color: Theme.of(context)
                                 .colorScheme
                                 .onSurface
@@ -727,24 +765,24 @@ class _MockExamScreenState extends State<MockExamScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 10),
 
                   // A / B / C / D Options
                   ...q.options.asMap().entries.map((e) {
                     final sel = picked == e.key;
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.only(bottom: 7),
                       child: InkWell(
                         onTap: () => setState(() => _answers[_qIdx] = e.key),
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(16),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 15),
+                              horizontal: 14, vertical: 9),
                           decoration: BoxDecoration(
                             color: sel
                                 ? RameenColors.primaryLight
                                 : Theme.of(context).colorScheme.surface,
-                            borderRadius: BorderRadius.circular(18),
+                            borderRadius: BorderRadius.circular(16),
                             border: Border.all(
                               color: sel
                                   ? RameenColors.primary
@@ -755,14 +793,14 @@ class _MockExamScreenState extends State<MockExamScreen> {
                           child: Row(
                             children: [
                               Container(
-                                width: 34,
-                                height: 34,
+                                width: 32,
+                                height: 32,
                                 decoration: BoxDecoration(
                                   color: sel
                                       ? RameenColors.primary
                                       : Theme.of(context)
                                           .scaffoldBackgroundColor,
-                                  borderRadius: BorderRadius.circular(10),
+                                  borderRadius: BorderRadius.circular(9),
                                   border: Border.all(
                                     color: sel
                                         ? RameenColors.primary
@@ -778,12 +816,12 @@ class _MockExamScreenState extends State<MockExamScreen> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 14),
+                              const SizedBox(width: 12),
                               Expanded(
                                 child: Text(
                                   e.value,
                                   style: TextStyle(
-                                    fontSize: 17,
+                                    fontSize: 16,
                                     fontWeight: FontWeight.w700,
                                     color: sel ? RameenColors.inkDark : null,
                                   ),
@@ -834,6 +872,7 @@ class _MockExamScreenState extends State<MockExamScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

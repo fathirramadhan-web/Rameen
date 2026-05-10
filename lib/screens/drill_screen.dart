@@ -708,16 +708,32 @@ class _DrillScreenState extends State<DrillScreen> {
                           .toList(),
                     ),
                   const SizedBox(height: 12),
-                  Text(
-                    widget.chapter.tipText,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Theme.of(context)
-                          .colorScheme
-                          .onSurface
-                          .withValues(alpha: 0.72),
-                    ),
-                    textAlign: TextAlign.center,
+                  Builder(
+                    builder: (_) {
+                      final inspected = _heardKanaToast == null
+                          ? null
+                          : todayFive
+                              .where((k) => k.kana == _heardKanaToast)
+                              .firstOrNull;
+                      final displayTip = (inspected != null && inspected.tip.isNotEmpty)
+                          ? '${inspected.kana} (${inspected.romaji}) — ${inspected.tip}'
+                          : widget.chapter.tipText;
+                      return Text(
+                        displayTip,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight:
+                              inspected != null ? FontWeight.w700 : FontWeight.w400,
+                          color: inspected != null
+                              ? RameenColors.primary
+                              : Theme.of(context)
+                                  .colorScheme
+                                  .onSurface
+                                  .withValues(alpha: 0.72),
+                        ),
+                        textAlign: TextAlign.center,
+                      );
+                    },
                   ),
                 ],
               ),
@@ -796,52 +812,107 @@ class _DrillScreenState extends State<DrillScreen> {
                 }).toList(),
               ),
             ],
-
-            const SizedBox(height: 24),
-            ElevatedButton(
-              onPressed: () {
-                setState(() => _started = true);
-                _startTimerIfNeeded();
-              },
-              child: Text(state.t('Start Drill', 'Mulai Latihan')),
-            ),
-            if (widget.chapter.isKana) ...[
-              const SizedBox(height: 10),
-              TextButton(
-                onPressed: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => DrillScreen(
-                        chapter: widget.chapter,
-                        isSkipTest: true,
-                      ),
-                    ),
-                  );
-                },
-                child: Text(
-                  state.t(
-                    'Already know ${widget.chapter.title.toLowerCase()}? Test out of it',
-                    'Sudah hafal ${widget.chapter.title.toLowerCase()}? Ikuti tes lewati',
-                  ),
-                  style: const TextStyle(
-                    color: RameenColors.primary,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
           ],
         ),
       ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
+          decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            border: Border(
+              top: BorderSide(color: Theme.of(context).dividerColor),
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ElevatedButton(
+                onPressed: () {
+                  setState(() => _started = true);
+                  _startTimerIfNeeded();
+                },
+                child: Text(state.t('Start Drill', 'Mulai Latihan')),
+              ),
+              if (widget.chapter.isKana) ...[
+                const SizedBox(height: 4),
+                TextButton(
+                  onPressed: () {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => DrillScreen(
+                          chapter: widget.chapter,
+                          isSkipTest: true,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Text(
+                    state.t(
+                      'Already know ${widget.chapter.title.toLowerCase()}? Test out of it',
+                      'Sudah hafal ${widget.chapter.title.toLowerCase()}? Ikuti tes lewati',
+                    ),
+                    style: const TextStyle(
+                      color: RameenColors.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
+  }
+
+  Future<void> _confirmExitQuiz() async {
+    if (_qIndex == 0 && !_answered) {
+      Navigator.pop(context);
+      return;
+    }
+    final state = AppStateScope.of(context);
+    final leave = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(state.t('Leave drill?', 'Keluar dari latihan?')),
+        content: Text(state.t(
+          'Your current step progress will not be saved.',
+          'Progres langkah saat ini belum akan tersimpan.',
+        )),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(state.t('Keep Going', 'Lanjut')),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: RameenColors.crimson,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(state.t('Leave', 'Keluar')),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) {
+      Navigator.pop(context);
+    }
   }
 
   Widget _buildActiveQuiz(BuildContext context) {
     final q = _questions[_qIndex];
     final state = AppStateScope.of(context);
 
-    return Scaffold(
+    return PopScope(
+      canPop: _qIndex == 0 && !_answered,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmExitQuiz();
+      },
+      child: Scaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
@@ -853,7 +924,7 @@ class _DrillScreenState extends State<DrillScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: _confirmExitQuiz,
                   ),
                   Expanded(
                     child: Row(
@@ -925,71 +996,97 @@ class _DrillScreenState extends State<DrillScreen> {
 
               // Question Display Card
               Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(22),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.surface,
-                    borderRadius: BorderRadius.circular(26),
-                    border: Border.all(color: Theme.of(context).dividerColor),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        q.promptLabel,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurface
-                              .withValues(alpha: 0.6),
-                        ),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final compact = constraints.maxHeight < 225;
+                    final longText = q.mainText.length > 6;
+                    final fontSize = longText
+                        ? (compact ? 22.0 : 34.0)
+                        : (compact ? 36.0 : 64.0);
+                    return Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: compact ? 8 : 20,
                       ),
-                      const SizedBox(height: 18),
-                      Text(
-                        q.mainText,
-                        style: const TextStyle(
-                          fontSize: 64,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'KleeOne',
-                        ),
-                        textAlign: TextAlign.center,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(26),
+                        border:
+                            Border.all(color: Theme.of(context).dividerColor),
                       ),
-                      const SizedBox(height: 16),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          OutlinedButton.icon(
-                            style: OutlinedButton.styleFrom(
-                              minimumSize: const Size(0, 40),
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 14),
-                            ),
-                            onPressed: () => _showAskAiExplain(q),
-                            icon: const Icon(Icons.auto_awesome_rounded,
-                                size: 17, color: RameenColors.primary),
-                            label: const Text('Ask AI'),
+                      child: SingleChildScrollView(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            minHeight: (constraints.maxHeight -
+                                    (compact ? 18 : 42))
+                                .clamp(0, double.infinity),
                           ),
-                          if (q.vocabId != null) ...[
-                            const SizedBox(width: 10),
-                            IconButton.outlined(
-                              onPressed: () => state.toggleBookmark(q.vocabId!),
-                              icon: Icon(
-                                state.bookmarkedWordIds.contains(q.vocabId)
-                                    ? Icons.star_rounded
-                                    : Icons.star_outline_rounded,
-                                color: RameenColors.amber,
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                q.promptLabel,
+                                style: TextStyle(
+                                  fontSize: compact ? 12 : 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.6),
+                                ),
                               ),
-                            ),
-                          ],
-                        ],
+                              SizedBox(height: compact ? 4 : 18),
+                              Text(
+                                q.mainText,
+                                style: TextStyle(
+                                  fontSize: fontSize,
+                                  fontWeight: FontWeight.w700,
+                                  fontFamily: 'KleeOne',
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                              SizedBox(height: compact ? 4 : 16),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: Size(0, compact ? 32 : 40),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 14),
+                                    ),
+                                    onPressed: () => _showAskAiExplain(q),
+                                    icon: const Icon(Icons.auto_awesome_rounded,
+                                        size: 17, color: RameenColors.primary),
+                                    label: const Text('Ask AI'),
+                                  ),
+                                  if (q.vocabId != null) ...[
+                                    const SizedBox(width: 10),
+                                    IconButton.outlined(
+                                      onPressed: () =>
+                                          state.toggleBookmark(q.vocabId!),
+                                      icon: Icon(
+                                        state.bookmarkedWordIds
+                                                .contains(q.vocabId)
+                                            ? Icons.star_rounded
+                                            : Icons.star_outline_rounded,
+                                        color: RameenColors.amber,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
 
               // 2x2 Option Grid
               GridView.builder(
@@ -1093,6 +1190,7 @@ class _DrillScreenState extends State<DrillScreen> {
             ],
           ),
         ),
+      ),
       ),
     );
   }
