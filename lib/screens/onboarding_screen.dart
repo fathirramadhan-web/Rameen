@@ -258,14 +258,17 @@ class EmailAuthScreen extends StatefulWidget {
 }
 
 class _EmailAuthScreenState extends State<EmailAuthScreen> {
+  static final RegExp _emailRegex = RegExp(
+    r'^[A-Za-z0-9._%+\-]+@(?:[A-Za-z0-9\-]+\.)+[A-Za-z]{2,}$',
+  );
+
   late bool _isLogin = widget.isLogin;
   final _emailCtrl = TextEditingController();
   final _passCtrl = TextEditingController();
   bool _obscure = true;
 
   bool get _hasMinLen => _passCtrl.text.length >= 8;
-  bool get _validEmail =>
-      _emailCtrl.text.contains('@') && _emailCtrl.text.contains('.');
+  bool get _validEmail => _emailRegex.hasMatch(_emailCtrl.text.trim());
 
   @override
   void dispose() {
@@ -274,11 +277,16 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
     super.dispose();
   }
 
+  void _showAuthError(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
   void _submitQuick() {
     final state = AppStateScope.of(context);
-    final email = _emailCtrl.text.trim().isEmpty
-        ? 'learner@rameen.app'
-        : _emailCtrl.text.trim();
+    final trimmed = _emailCtrl.text.trim();
+    final email = _validEmail ? trimmed : 'learner@rameen.app';
     final name = email.split('@').first;
     state.completeOnboarding(
       goal: widget.initialGoal,
@@ -290,29 +298,59 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
 
   void _submitEmailForm() {
     final state = AppStateScope.of(context);
+    final email = _emailCtrl.text.trim();
     if (!_validEmail) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(state.t(
-            'Please enter a valid email address.',
-            'Masukkan alamat email yang valid.',
-          )),
-        ),
-      );
+      _showAuthError(state.t(
+        'Please enter a valid email address.',
+        'Masukkan alamat email yang valid.',
+      ));
       return;
     }
     if (!_hasMinLen) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(state.t(
-            'Password must be at least 8 characters.',
-            'Kata sandi minimal 8 karakter.',
-          )),
-        ),
-      );
+      _showAuthError(state.t(
+        'Password must be at least 8 characters.',
+        'Kata sandi minimal 8 karakter.',
+      ));
       return;
     }
-    _submitQuick();
+
+    final derivedName = email.split('@').first;
+    final cleanName = derivedName.isEmpty ? 'RamenClimber' : derivedName;
+
+    if (_isLogin) {
+      final status = state.verifyEmailLogin(
+        userEmail: email,
+        password: _passCtrl.text,
+      );
+      if (status == AuthLoginStatus.accountNotFound) {
+        _showAuthError(state.t(
+          'No account found for this email. Please create one first.',
+          'Akun tidak ditemukan untuk email ini. Silakan daftar terlebih dahulu.',
+        ));
+        return;
+      }
+      if (status == AuthLoginStatus.wrongPassword) {
+        _showAuthError(state.t(
+          'Incorrect password. Please try again.',
+          'Kata sandi salah. Silakan coba lagi.',
+        ));
+        return;
+      }
+      final sameUser = state.email.trim().toLowerCase() == email.toLowerCase();
+      state.completeOnboarding(
+        goal: widget.initialGoal,
+        userEmail: email,
+        name: sameUser ? null : cleanName,
+      );
+    } else {
+      state.registerEmailAccount(
+        goal: widget.initialGoal,
+        userEmail: email,
+        password: _passCtrl.text,
+        name: cleanName,
+      );
+    }
+    if (Navigator.canPop(context)) Navigator.pop(context);
   }
 
   @override

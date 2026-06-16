@@ -123,4 +123,69 @@ void main() {
       expect(find.text('Pick a chapter'), findsNothing);
     });
   });
+
+  group('BUG-01 EmailAuthScreen validation & login verification', () {
+    testWidgets('Rejects malformed email "@." and unregistered credentials in Log In mode',
+        (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final state = AppState();
+      await state.init();
+
+      await tester.pumpWidget(RameenApp(state: state));
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Already have an account? Log in'));
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), '@.');
+      await tester.enterText(fields.at(1), '12345678');
+      await tester.tap(find.text('Log In'));
+      await tester.pumpAndSettle();
+
+      expect(state.onboardingComplete, isFalse);
+      expect(find.text('Please enter a valid email address.'), findsOneWidget);
+
+      await tester.enterText(fields.at(0), 'unknown@rameen.app');
+      await tester.enterText(fields.at(1), '12345678');
+      await tester.tap(find.text('Log In'));
+      await tester.pumpAndSettle();
+
+      expect(state.onboardingComplete, isFalse);
+
+      // Register valid account, sign out, reject wrong password, accept matching password
+      await tester.tap(find.text("Don't have an account? Create one"));
+      await tester.pumpAndSettle();
+      await tester.enterText(fields.at(0), 'fathir@rameen.app');
+      await tester.enterText(fields.at(1), 'rameen1234');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Create Account'));
+      await tester.pumpAndSettle();
+
+      expect(state.onboardingComplete, isTrue);
+      expect(state.email, 'fathir@rameen.app');
+
+      state.signOut();
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Already have an account? Log in'));
+      await tester.pumpAndSettle();
+
+      final loginFields = find.byType(TextField);
+      await tester.enterText(loginFields.at(0), 'fathir@rameen.app');
+      await tester.enterText(loginFields.at(1), 'wrongpass');
+      await tester.tap(find.text('Log In'));
+      await tester.pumpAndSettle();
+      expect(state.onboardingComplete, isFalse);
+
+      await tester.enterText(loginFields.at(1), 'rameen1234');
+      await tester.tap(find.text('Log In'));
+      await tester.pumpAndSettle();
+      expect(state.onboardingComplete, isTrue);
+    });
+  });
 }

@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/curriculum_data.dart';
 import '../models/models.dart';
 
+enum AuthLoginStatus { success, accountNotFound, wrongPassword }
+
 class AppState extends ChangeNotifier {
   SharedPreferences? _prefs;
 
@@ -16,6 +18,7 @@ class AppState extends ChangeNotifier {
   String email = 'learner@rameen.app';
   String bio = 'Learning Japanese with Rameen';
   bool isProfilePublic = false;
+  Map<String, String> registeredAccounts = {};
 
   // Learning Progress
   JlptLevel currentLevel = JlptLevel.n5;
@@ -145,6 +148,14 @@ class AppState extends ChangeNotifier {
       );
     }
 
+    final accountsRaw = _prefs?.getString('registeredAccounts');
+    if (accountsRaw != null) {
+      final decoded = jsonDecode(accountsRaw) as Map<String, dynamic>;
+      registeredAccounts = decoded.map(
+        (k, v) => MapEntry(k, v.toString()),
+      );
+    }
+
     targetExamDate = _prefs?.getString('targetExamDate') ?? 'Dec 6, 2026';
     final tm = _prefs?.getString('themeMode') ?? 'light';
     themeMode = tm == 'dark'
@@ -201,6 +212,7 @@ class AppState extends ChangeNotifier {
     await p.setString('avatar', jsonEncode(avatar.toJson()));
     await p.setString('userPosts', jsonEncode(userPosts));
     await p.setString('srsCards', jsonEncode(srsCards));
+    await p.setString('registeredAccounts', jsonEncode(registeredAccounts));
     await p.setString('targetExamDate', targetExamDate);
     await p.setString(
       'themeMode',
@@ -216,6 +228,42 @@ class AppState extends ChangeNotifier {
     await p.setInt('drillTimeLimitSec', drillTimeLimitSec);
     await p.setDouble('textScale', textScale);
     await p.setString('geminiApiKey', geminiApiKey);
+  }
+
+  String _hashPassword(String normalizedEmail, String password) {
+    final input = utf8.encode('$normalizedEmail::$password');
+    int h1 = 0x811c9dc5;
+    int h2 = 0x9e3779b9;
+    for (final byte in input) {
+      h1 ^= byte;
+      h1 = (h1 * 0x01000193) & 0xffffffff;
+      h2 = ((h2 << 5) + h2 + byte) & 0xffffffff;
+    }
+    return '${h1.toRadixString(16).padLeft(8, '0')}${h2.toRadixString(16).padLeft(8, '0')}';
+  }
+
+  void registerEmailAccount({
+    required String goal,
+    required String userEmail,
+    required String password,
+    String? name,
+  }) {
+    final normalized = userEmail.trim().toLowerCase();
+    registeredAccounts[normalized] = _hashPassword(normalized, password);
+    completeOnboarding(goal: goal, userEmail: userEmail.trim(), name: name);
+  }
+
+  AuthLoginStatus verifyEmailLogin({
+    required String userEmail,
+    required String password,
+  }) {
+    final normalized = userEmail.trim().toLowerCase();
+    final storedHash = registeredAccounts[normalized];
+    if (storedHash == null) return AuthLoginStatus.accountNotFound;
+    if (storedHash != _hashPassword(normalized, password)) {
+      return AuthLoginStatus.wrongPassword;
+    }
+    return AuthLoginStatus.success;
   }
 
   void completeOnboarding({
