@@ -126,117 +126,136 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Column(
-            children: [
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => EmailAuthScreen(
-                        initialGoal: _selectedGoal,
-                        isLogin: false,
-                      ),
-                    ),
-                  ),
-                  child: Text(
-                    state.t('Skip', 'Lewati'),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: isDark ? RameenColors.inkLight : RameenColors.inkDark,
-                    ),
-                  ),
-                ),
-              ),
-              const Spacer(),
-              const RameenMascotBadge(size: 76),
-              const SizedBox(height: 14),
-              const RameenWordmark(fontSize: 38, showBadgeIcon: false),
-              const SizedBox(height: 22),
-              Text(
-                state.t('Master Japanese.', 'Kuasai Bahasa Jepang.'),
-                style: const TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.6,
-                  height: 1.15,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              Text(
-                state.t('Pass JLPT.', 'Lulus JLPT.'),
-                style: const TextStyle(
-                  fontSize: 30,
-                  fontWeight: FontWeight.w900,
-                  letterSpacing: -0.6,
-                  color: RameenColors.primary,
-                  height: 1.15,
-                ),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 24),
-              Text(
-                state.t('What brings you to Rameen?', 'Apa tujuan Anda belajar di Rameen?'),
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72),
-                ),
-              ),
-              const SizedBox(height: 18),
-              ...goals.map(
-                (g) => Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: InkWell(
-                    onTap: () => _openAuthSheet(g.$2),
-                    borderRadius: BorderRadius.circular(18),
-                    child: Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.surface,
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: Theme.of(context).dividerColor,
-                          width: 1.4,
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight - 16),
+              child: IntrinsicHeight(
+                child: Column(
+                  children: [
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => EmailAuthScreen(
+                              initialGoal: _selectedGoal,
+                              isLogin: false,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          state.t('Skip', 'Lewati'),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: isDark
+                                ? RameenColors.inkLight
+                                : RameenColors.inkDark,
+                          ),
                         ),
                       ),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 38,
-                            height: 38,
+                    ),
+                    const Spacer(),
+                    const RameenMascotBadge(size: 76),
+                    const SizedBox(height: 14),
+                    const RameenWordmark(fontSize: 38, showBadgeIcon: false),
+                    const SizedBox(height: 22),
+                    Text(
+                      state.t('Master Japanese.', 'Kuasai Bahasa Jepang.'),
+                      style: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.6,
+                        height: 1.15,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    Text(
+                      state.t('Pass JLPT.', 'Lulus JLPT.'),
+                      style: const TextStyle(
+                        fontSize: 30,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: -0.6,
+                        color: RameenColors.primary,
+                        height: 1.15,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      state.t('What brings you to Rameen?',
+                          'Apa tujuan Anda belajar di Rameen?'),
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: Theme.of(context)
+                            .colorScheme
+                            .onSurface
+                            .withValues(alpha: 0.72),
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 18),
+                    ...goals.map(
+                      (g) => Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: InkWell(
+                          onTap: () => _openAuthSheet(g.$2),
+                          borderRadius: BorderRadius.circular(18),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 18, vertical: 18),
                             decoration: BoxDecoration(
-                              color: RameenColors.primaryLight,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(g.$1, color: RameenColors.primary, size: 22),
-                          ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Text(
-                              g.$2,
-                              style: const TextStyle(
-                                fontSize: 15.5,
-                                fontWeight: FontWeight.w700,
+                              color: Theme.of(context).colorScheme.surface,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: Theme.of(context).dividerColor,
+                                width: 1.4,
                               ),
                             ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 38,
+                                  height: 38,
+                                  decoration: BoxDecoration(
+                                    color: RameenColors.primaryLight,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Icon(g.$1,
+                                      color: RameenColors.primary, size: 22),
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(
+                                    g.$2,
+                                    style: const TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface
+                                      .withValues(alpha: 0.4),
+                                ),
+                              ],
+                            ),
                           ),
-                          Icon(
-                            Icons.chevron_right_rounded,
-                            color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.4),
-                          ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
+                    const Spacer(flex: 2),
+                  ],
                 ),
               ),
-              const Spacer(flex: 2),
-            ],
+            ),
           ),
         ),
       ),

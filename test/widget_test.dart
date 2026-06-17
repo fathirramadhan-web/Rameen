@@ -188,4 +188,29 @@ void main() {
       expect(state.onboardingComplete, isTrue);
     });
   });
+
+  group('BUG-02 Indonesian OnboardingScreen overflow', () {
+    testWidgets('Renders Indonesian onboarding goal cards without RenderFlex overflow at 1080x1920',
+        (WidgetTester tester) async {
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      tester.view.physicalSize = const Size(1080, 1920);
+      tester.view.devicePixelRatio = 3.0;
+
+      SharedPreferences.setMockInitialValues({'appLanguage': 'id'});
+      final state = AppState();
+      await state.init();
+
+      await tester.pumpWidget(RameenApp(state: state));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Gunakan bahasa Jepang untuk kerja atau tinggal di Jepang'),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    });
+  });
 }
