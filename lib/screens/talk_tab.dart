@@ -56,21 +56,31 @@ class _TalkTabState extends State<TalkTab> {
             const SizedBox(height: 16),
             _InfoBullet(
               icon: Icons.memory_rounded,
-              text:
-                  'On-device evaluation checks politeness, particles, and converts Romaji to Kana locally.',
+              text: state.t(
+                'On-device evaluation checks politeness, particles, and converts Romaji to Kana locally.',
+                'Evaluasi di perangkat memeriksa kesopanan, partikel, dan mengubah Romaji ke Kana secara lokal.',
+              ),
             ),
             const SizedBox(height: 12),
             _InfoBullet(
               icon: Icons.auto_awesome_rounded,
               text: state.geminiApiKey.isNotEmpty
-                  ? 'Gemini API key detected — live AI tutor responses are enabled!'
-                  : 'Optional: Add a Gemini API key in Settings anytime for live cloud AI replies.',
+                  ? state.t(
+                      'Gemini API key detected — live AI tutor responses are enabled!',
+                      'Kunci API Gemini terdeteksi — respons tutor AI langsung aktif!',
+                    )
+                  : state.t(
+                      'Optional: Add a Gemini API key in Settings anytime for live cloud AI replies.',
+                      'Opsional: Tambahkan kunci API Gemini di Pengaturan kapan saja untuk balasan AI cloud.',
+                    ),
             ),
             const SizedBox(height: 12),
-            const _InfoBullet(
+            _InfoBullet(
               icon: Icons.history_rounded,
-              text:
-                  'Conversation goals track automatically as you practice.',
+              text: state.t(
+                'Conversation goals track automatically as you practice.',
+                'Target percakapan dilacak otomatis saat Anda berlatih.',
+              ),
             ),
             const SizedBox(height: 22),
             ElevatedButton(
@@ -177,7 +187,7 @@ class _TalkTabState extends State<TalkTab> {
                       ),
                       const SizedBox(height: 20),
                       Text(
-                        "TODAY'S TOPIC",
+                        state.t("TODAY'S TOPIC", 'TOPIK HARI INI'),
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w800,
@@ -206,15 +216,19 @@ class _TalkTabState extends State<TalkTab> {
                         ),
                       ),
                       const SizedBox(height: 12),
-                      _RoleRow(label: 'Your role', value: scenario.yourRole),
+                      _RoleRow(
+                          label: state.t('Your role', 'Peran Anda'),
+                          value: scenario.yourRole),
                       const SizedBox(height: 4),
-                      _RoleRow(label: "Tutor's role", value: scenario.tutorRole),
+                      _RoleRow(
+                          label: state.t("Tutor's role", 'Peran Tutor'),
+                          value: scenario.tutorRole),
                       const Padding(
                         padding: EdgeInsets.symmetric(vertical: 14),
                         child: Divider(),
                       ),
                       Text(
-                        'GOALS',
+                        state.t('GOALS', 'TARGET'),
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w800,
@@ -267,7 +281,7 @@ class _TalkTabState extends State<TalkTab> {
                         child: Divider(),
                       ),
                       Text(
-                        "TODAY'S WORDS",
+                        state.t("TODAY'S WORDS", 'KATA HARI INI'),
                         style: TextStyle(
                           fontSize: 11.5,
                           fontWeight: FontWeight.w800,
@@ -544,6 +558,7 @@ class _TalkChatScreenState extends State<TalkChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final state = AppStateScope.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Column(
@@ -553,7 +568,10 @@ class _TalkChatScreenState extends State<TalkChatScreen> {
                 style:
                     const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
             Text(
-              '${_completedGoals.length}/${widget.scenario.goals.length} goals completed',
+              state.t(
+                '${_completedGoals.length}/${widget.scenario.goals.length} goals completed',
+                '${_completedGoals.length}/${widget.scenario.goals.length} target tercapai',
+              ),
               style: const TextStyle(fontSize: 12, color: RameenColors.primary),
             ),
           ],
@@ -562,7 +580,9 @@ class _TalkChatScreenState extends State<TalkChatScreen> {
           TextButton(
             onPressed: () => setState(() => _feedbackMode = !_feedbackMode),
             child: Text(
-              _feedbackMode ? 'Feedback ON' : 'Feedback OFF',
+              _feedbackMode
+                  ? state.t('Feedback ON', 'Umpan Balik AKTIF')
+                  : state.t('Feedback OFF', 'Umpan Balik MATI'),
               style: TextStyle(
                 fontWeight: FontWeight.w800,
                 color: _feedbackMode
@@ -731,7 +751,10 @@ class _TalkChatScreenState extends State<TalkChatScreen> {
                       controller: _ctrl,
                       onSubmitted: _send,
                       decoration: InputDecoration(
-                        hintText: 'Type Japanese or romaji (e.g. konnichiha)...',
+                        hintText: state.t(
+                          'Type Japanese or romaji (e.g. konnichiha)...',
+                          'Ketik bahasa Jepang atau romaji (mis. konnichiha)...',
+                        ),
                         filled: true,
                         fillColor: Theme.of(context).colorScheme.surface,
                         contentPadding: const EdgeInsets.symmetric(

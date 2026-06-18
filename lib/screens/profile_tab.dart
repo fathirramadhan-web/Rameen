@@ -33,6 +33,7 @@ class _ProfileTabState extends State<ProfileTab> {
   }
 
   void _showNotificationsSheet() {
+    final state = AppStateScope.of(context);
     showModalBottomSheet(
       context: context,
       backgroundColor: Theme.of(context).colorScheme.surface,
@@ -42,29 +43,37 @@ class _ProfileTabState extends State<ProfileTab> {
       builder: (ctx) => Padding(
         padding: EdgeInsets.fromLTRB(
             20, 18, 20, MediaQuery.of(ctx).padding.bottom + 20),
-        child: const Column(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Notifications',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
-            SizedBox(height: 12),
+            Text(state.t('Notifications', 'Notifikasi'),
+                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+            const SizedBox(height: 12),
             ListTile(
-              leading: CircleAvatar(
+              leading: const CircleAvatar(
                 backgroundColor: RameenColors.primaryLight,
                 child: Icon(Icons.local_fire_department_rounded,
                     color: RameenColors.primary),
               ),
-              title: Text('Welcome to Rameen!'),
-              subtitle: Text('Complete 1 daily drill to unlock your next Japanese stamp.'),
+              title: Text(
+                  state.t('Welcome to Rameen!', 'Selamat datang di Rameen!')),
+              subtitle: Text(state.t(
+                'Complete 1 daily drill to unlock your next Japanese stamp.',
+                'Selesaikan 1 latihan harian untuk membuka stempel Jepang berikutnya.',
+              )),
             ),
             ListTile(
-              leading: CircleAvatar(
+              leading: const CircleAvatar(
                 backgroundColor: RameenColors.amberLight,
                 child: Icon(Icons.radio_rounded, color: RameenColors.amber),
               ),
-              title: Text('Rameen Radio #1 is ON AIR'),
-              subtitle: Text('Listen to "新しいへや" with live Japanese transcript.'),
+              title: Text(state.t('Rameen Radio #1 is ON AIR',
+                  'Rameen Radio #1 SEDANG MENGUDARA')),
+              subtitle: Text(state.t(
+                'Listen to "新しいへや" with live Japanese transcript.',
+                'Dengarkan "新しいへや" dengan transkrip Jepang langsung.',
+              )),
             ),
           ],
         ),
@@ -78,18 +87,22 @@ class _ProfileTabState extends State<ProfileTab> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Share study update'),
+        title: Text(state.t('Share study update', 'Bagikan progres belajar')),
         content: TextField(
           controller: ctrl,
           maxLines: 3,
-          decoration: const InputDecoration(
-            hintText: 'e.g. Just finished Hiragana Lesson 1 on Rameen! 🍜',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            hintText: state.t(
+              'e.g. Just finished Hiragana Lesson 1 on Rameen! 🍜',
+              'mis. Baru selesai Pelajaran 1 Hiragana di Rameen! 🍜',
+            ),
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(state.t('Cancel', 'Batal'))),
           ElevatedButton(
             onPressed: () {
               if (ctrl.text.trim().isNotEmpty) {
@@ -97,7 +110,7 @@ class _ProfileTabState extends State<ProfileTab> {
                 Navigator.pop(ctx);
               }
             },
-            child: const Text('Post'),
+            child: Text(state.t('Post', 'Kirim')),
           ),
         ],
       ),
@@ -192,7 +205,8 @@ class _ProfileTabState extends State<ProfileTab> {
                       _MiniStatPill(
                           icon: Icons.local_fire_department_rounded,
                           color: RameenColors.primary,
-                          label: '${state.streakDays}d streak'),
+                          label: state.t('${state.streakDays}d streak',
+                              'Streak ${state.streakDays}h')),
                       const SizedBox(width: 8),
                       _MiniStatPill(
                           icon: Icons.bolt_rounded,
@@ -202,8 +216,10 @@ class _ProfileTabState extends State<ProfileTab> {
                       _MiniStatPill(
                           icon: Icons.approval_rounded,
                           color: RameenColors.jade,
-                          label:
-                              '${state.unlockedStampIds.length}/${CurriculumData.allStamps.length} stamps'),
+                          label: state.t(
+                            '${state.unlockedStampIds.length}/${CurriculumData.allStamps.length} stamps',
+                            '${state.unlockedStampIds.length}/${CurriculumData.allStamps.length} stempel',
+                          )),
                     ],
                   ),
 
@@ -716,8 +732,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text('Edit profile',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        title: Text(state.t('Edit profile', 'Ubah profil'),
+            style: const TextStyle(fontWeight: FontWeight.w800)),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -734,7 +750,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 );
                 Navigator.pop(context);
               },
-              child: const Text('Save'),
+              child: Text(state.t('Save', 'Simpan')),
             ),
           ),
         ],
@@ -751,8 +767,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 onPressed: _shuffle,
                 icon: const Icon(Icons.shuffle_rounded,
                     color: RameenColors.primary),
-                label: const Text('Shuffle',
-                    style: TextStyle(color: RameenColors.primary)),
+                label: Text(state.t('Shuffle', 'Acak'),
+                    style: const TextStyle(color: RameenColors.primary)),
               ),
             ],
           ),
@@ -760,7 +776,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           TextField(
             controller: _nameCtrl,
             decoration: InputDecoration(
-              labelText: 'Display name',
+              labelText: state.t('Display name', 'Nama tampilan'),
               border:
                   OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
             ),
@@ -779,7 +795,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
           const SizedBox(height: 4),
           Text(
-            'Shown on the Mt. Fuji climb path, Arcade games, and your profile.',
+            state.t(
+              'Shown on the Mt. Fuji climb path, Arcade games, and your profile.',
+              'Ditampilkan di jalur pendakian Gunung Fuji, game Arkade, dan profil Anda.',
+            ),
             style: TextStyle(
               fontSize: 13.5,
               color: Theme.of(context)
@@ -791,8 +810,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           const SizedBox(height: 16),
 
           // Hair Style Grid (11 styles)
-          const Text('Hair',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(state.t('Hair', 'Rambut'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           Wrap(
             spacing: 10,
@@ -823,8 +842,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
 
           const SizedBox(height: 20),
-          const Text('Hair color',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(state.t('Hair color', 'Warna rambut'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           _ColorSwatchRow(
             colors: _hairColors,
@@ -834,8 +853,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
 
           const SizedBox(height: 20),
-          const Text('Eyes',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(state.t('Eyes', 'Mata'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           Row(
             children: List.generate(4, (i) {
@@ -865,8 +884,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
 
           const SizedBox(height: 20),
-          const Text('Skin tone',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(state.t('Skin tone', 'Warna kulit'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           _ColorSwatchRow(
             colors: _skinColors,
@@ -876,8 +895,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           ),
 
           const SizedBox(height: 20),
-          const Text('Outfit color',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
+          Text(state.t('Outfit color', 'Warna pakaian'),
+              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800)),
           const SizedBox(height: 10),
           _ColorSwatchRow(
             colors: _shirtColors,

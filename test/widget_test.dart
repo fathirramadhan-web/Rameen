@@ -213,4 +213,99 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   });
+
+  group('BUG-03 Indonesian localization across Settings, Profile, and Talk', () {
+    testWidgets('Localizes Settings modals, Profile notifications/post dialogs, and Talk headers in ID',
+        (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'onboardingComplete': true,
+        'isSignedIn': true,
+        'appLanguage': 'id',
+      });
+      final state = AppState();
+      await state.init();
+
+      await tester.pumpWidget(RameenApp(state: state));
+      await tester.pumpAndSettle();
+
+      // Open Talk tab and verify subheaders are localized
+      await tester.tap(find.text('Bicara'));
+      await tester.pumpAndSettle();
+      expect(find.text("TODAY'S TOPIC"), findsNothing);
+      expect(find.text('TOPIK HARI INI'), findsOneWidget);
+      expect(find.text('TARGET'), findsOneWidget);
+      expect(find.text('KATA HARI INI'), findsOneWidget);
+
+      // Open Profile tab -> Notifications sheet & SettingsScreen
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.notifications_none_rounded));
+      await tester.pumpAndSettle();
+      expect(find.text('Notifikasi'), findsOneWidget);
+      expect(find.text('Selamat datang di Rameen!'), findsOneWidget);
+      Navigator.pop(tester.element(find.text('Notifikasi')));
+      await tester.pumpAndSettle();
+
+      // Open SettingsScreen from Profile gear icon
+      await tester.tap(find.byIcon(Icons.settings_outlined));
+      await tester.pumpAndSettle();
+      expect(find.text('PAKET ANDA'), findsOneWidget);
+
+      // Account sheet -> Keluar
+      await tester.ensureVisible(find.text('Akun'));
+      await tester.tap(find.text('Akun'));
+      await tester.pumpAndSettle();
+      expect(find.text('Keluar'), findsOneWidget);
+      expect(find.text('Ubah Avatar Piksel'), findsOneWidget);
+      Navigator.pop(tester.element(find.text('Keluar')));
+      await tester.pumpAndSettle();
+
+      // Help and legal -> Tentang Rameen
+      await tester.drag(find.byType(ListView), const Offset(0, -350));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bantuan & legal'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tentang Rameen'), findsOneWidget);
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+
+      // Home Screen widget preview -> Pratinjau Widget Layar Utama
+      await tester.drag(find.byType(ListView), const Offset(0, 200));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Widget Layar Utama'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pratinjau Widget Layar Utama'), findsOneWidget);
+      await tester.tap(find.text('Mantap!'));
+      await tester.pumpAndSettle();
+
+      // Display & Language sheet -> Tampilan & Bahasa
+      await tester.tap(find.text('Tampilan & bahasa'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tampilan & Bahasa'), findsOneWidget);
+      expect(find.text('Bahasa Antarmuka'), findsOneWidget);
+      Navigator.pop(tester.element(find.text('Tampilan & Bahasa')));
+      await tester.pumpAndSettle();
+
+      // Learning Preferences sheet -> Preferensi Belajar
+      await tester.drag(find.byType(ListView), const Offset(0, 250));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Belajar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Preferensi Belajar'), findsOneWidget);
+      expect(find.text('Simpan Pengaturan Belajar'), findsOneWidget);
+      Navigator.pop(tester.element(find.text('Preferensi Belajar')));
+      await tester.pumpAndSettle();
+
+      // Return to Profile -> Share milestone dialog
+      Navigator.pop(tester.element(find.text('PAKET ANDA')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Bagikan progres belajar'));
+      await tester.tap(find.text('Bagikan progres belajar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Bagikan progres belajar'), findsNWidgets(2));
+      expect(find.text('Kirim'), findsOneWidget);
+      await tester.tap(find.text('Batal'));
+      await tester.pumpAndSettle();
+    });
+  });
 }

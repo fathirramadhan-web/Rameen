@@ -456,11 +456,24 @@ Future<void> showChapterPickerSheet(BuildContext context) {
 
 /// Rameen Pro / Plan Showcase Sheet
 Future<void> showPlanShowcaseSheet(BuildContext context) {
+  final state = AppStateScope.of(context);
   int selectedPlan = 0; // 0: Yearly, 1: 6m, 2: Monthly
   final prices = [
-    ('Rameen Pro · Yearly', 'Free Open Source', 'All N5–N1 unlocked'),
-    ('Rameen Pro · 6 Months', 'Free Open Source', 'All 100 mock sets'),
-    ('Rameen Pro · Monthly', 'Free Open Source', 'Unlimited AI & Radio'),
+    (
+      state.t('Rameen Pro · Yearly', 'Rameen Pro · Tahunan'),
+      state.t('Free Open Source', 'Gratis Open Source'),
+      state.t('All N5–N1 unlocked', 'Semua N5–N1 terbuka'),
+    ),
+    (
+      state.t('Rameen Pro · 6 Months', 'Rameen Pro · 6 Bulan'),
+      state.t('Free Open Source', 'Gratis Open Source'),
+      state.t('All 100 mock sets', 'Semua 100 paket simulasi'),
+    ),
+    (
+      state.t('Rameen Pro · Monthly', 'Rameen Pro · Bulanan'),
+      state.t('Free Open Source', 'Gratis Open Source'),
+      state.t('Unlimited AI & Radio', 'AI & Radio tanpa batas'),
+    ),
   ];
 
   return showModalBottomSheet(
@@ -512,7 +525,10 @@ Future<void> showPlanShowcaseSheet(BuildContext context) {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Ask AI about any question, listen to Rameen Radio, and practice all JLPT N5–N1 mock tests completely unlocked.',
+                  state.t(
+                    'Ask AI about any question, listen to Rameen Radio, and practice all JLPT N5–N1 mock tests completely unlocked.',
+                    'Tanya AI tentang soal apa pun, dengarkan Rameen Radio, dan latih semua simulasi JLPT N5–N1 tanpa batas.',
+                  ),
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.92),
                     fontSize: 14,
@@ -539,9 +555,9 @@ Future<void> showPlanShowcaseSheet(BuildContext context) {
                   child: Row(
                     children: [
                       for (final item in [
-                        (0, 'Yearly −25%'),
-                        (1, '6 months'),
-                        (2, 'Monthly'),
+                        (0, state.t('Yearly −25%', 'Tahunan −25%')),
+                        (1, state.t('6 months', '6 bulan')),
+                        (2, state.t('Monthly', 'Bulanan')),
                       ])
                         Expanded(
                           child: GestureDetector(
@@ -636,7 +652,8 @@ Future<void> showPlanShowcaseSheet(BuildContext context) {
                     foregroundColor: RameenColors.inkDark,
                   ),
                   onPressed: () => Navigator.pop(ctx),
-                  child: const Text('Continue Learning Free'),
+                  child: Text(state.t(
+                      'Continue Learning Free', 'Lanjut Belajar Gratis')),
                 ),
               ],
             ),

@@ -32,9 +32,9 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'YOUR PLAN',
-                  style: TextStyle(
+                Text(
+                  state.t('YOUR PLAN', 'PAKET ANDA'),
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 0.9,
@@ -71,11 +71,12 @@ class SettingsScreen extends StatelessWidget {
           const SizedBox(height: 18),
 
           // Settings Group Card
-          Container(
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
+          Material(
+            color: Theme.of(context).colorScheme.surface,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: Theme.of(context).dividerColor),
+              side: BorderSide(color: Theme.of(context).dividerColor),
             ),
             child: Column(
               children: [
@@ -123,7 +124,7 @@ class SettingsScreen extends StatelessWidget {
                   icon: Icons.contrast_rounded,
                   title: state.t('Display and language', 'Tampilan & bahasa'),
                   subtitle:
-                      '${state.isId ? 'Bahasa Indonesia' : 'English'} · ${state.themeMode == ThemeMode.dark ? 'Dark' : 'Light'}',
+                      '${state.isId ? 'Bahasa Indonesia' : 'English'} · ${state.themeMode == ThemeMode.dark ? state.t('Dark', 'Gelap') : state.themeMode == ThemeMode.system ? state.t('System', 'Sistem') : state.t('Light', 'Terang')}',
                   onTap: () => _openDisplaySheet(context),
                 ),
                 const Divider(height: 1),
@@ -155,9 +156,11 @@ class SettingsScreen extends StatelessWidget {
                     'Bagikan Rameen ke teman yang belajar bahasa Jepang.',
                   ),
                   onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                          'Share link copied: https://github.com/fathirramadhan-web/Rameen'),
+                    SnackBar(
+                      content: Text(state.t(
+                        'Share link copied: https://github.com/fathirramadhan-web/Rameen',
+                        'Tautan berbagi disalin: https://github.com/fathirramadhan-web/Rameen',
+                      )),
                     ),
                   ),
                 ),
@@ -191,7 +194,7 @@ class SettingsScreen extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.face_retouching_natural_rounded,
                   color: RameenColors.primary),
-              title: const Text('Customize Pixel Avatar'),
+              title: Text(state.t('Customize Pixel Avatar', 'Ubah Avatar Piksel')),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.push(
@@ -203,8 +206,8 @@ class SettingsScreen extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.logout_rounded,
                   color: RameenColors.crimson),
-              title: const Text('Sign out',
-                  style: TextStyle(color: RameenColors.crimson)),
+              title: Text(state.t('Sign out', 'Keluar'),
+                  style: const TextStyle(color: RameenColors.crimson)),
               onTap: () {
                 Navigator.pop(ctx);
                 Navigator.pop(context);
@@ -235,12 +238,13 @@ class SettingsScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Learning Preferences',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+              Text(state.t('Learning Preferences', 'Preferensi Belajar'),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
               const SizedBox(height: 12),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('Show Furigana readings'),
+                title: Text(state.t(
+                    'Show Furigana readings', 'Tampilkan bacaan Furigana')),
                 value: state.showFurigana,
                 activeColor: RameenColors.primary,
                 onChanged: (v) {
@@ -249,15 +253,18 @@ class SettingsScreen extends StatelessWidget {
                 },
               ),
               const SizedBox(height: 8),
-              const Text('Drill per-question time limit',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+              Text(
+                  state.t('Drill per-question time limit',
+                      'Batas waktu per soal latihan'),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 children: [0, 10, 20, 30].map((sec) {
                   final sel = state.drillTimeLimitSec == sec;
                   return ChoiceChip(
-                    label: Text(sec == 0 ? 'No limit' : '${sec}s'),
+                    label: Text(
+                        sec == 0 ? state.t('No limit', 'Tanpa batas') : '${sec}s'),
                     selected: sel,
                     selectedColor: RameenColors.primary,
                     labelStyle: TextStyle(color: sel ? Colors.white : null),
@@ -272,8 +279,14 @@ class SettingsScreen extends StatelessWidget {
               TextField(
                 controller: apiCtrl,
                 decoration: InputDecoration(
-                  labelText: 'Optional Gemini API Key (for live AI Talk)',
-                  hintText: 'Leave empty to use built-in offline tutor',
+                  labelText: state.t(
+                    'Optional Gemini API Key (for live AI Talk)',
+                    'Kunci API Gemini Opsional (untuk AI Talk langsung)',
+                  ),
+                  hintText: state.t(
+                    'Leave empty to use built-in offline tutor',
+                    'Kosongkan untuk memakai tutor offline bawaan',
+                  ),
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14)),
                 ),
@@ -284,7 +297,8 @@ class SettingsScreen extends StatelessWidget {
                   state.setGeminiApiKey(apiCtrl.text);
                   Navigator.pop(ctx);
                 },
-                child: const Text('Save Learning Settings'),
+                child: Text(state.t(
+                    'Save Learning Settings', 'Simpan Pengaturan Belajar')),
               ),
             ],
           ),
@@ -310,18 +324,18 @@ class SettingsScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Display & Language',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
+              Text(state.t('Display & Language', 'Tampilan & Bahasa'),
+                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
               const SizedBox(height: 14),
-              const Text('Theme',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+              Text(state.t('Theme', 'Tema'),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
                 children: [
                   (ThemeMode.light, 'Warm Washi Light'),
                   (ThemeMode.dark, 'Obsidian Dark'),
-                  (ThemeMode.system, 'System'),
+                  (ThemeMode.system, state.t('System', 'Sistem')),
                 ].map((m) {
                   final sel = state.themeMode == m.$1;
                   return ChoiceChip(
@@ -337,8 +351,8 @@ class SettingsScreen extends StatelessWidget {
                 }).toList(),
               ),
               const SizedBox(height: 16),
-              const Text('Interface Language',
-                  style: TextStyle(fontWeight: FontWeight.w700)),
+              Text(state.t('Interface Language', 'Bahasa Antarmuka'),
+                  style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -371,7 +385,8 @@ class SettingsScreen extends StatelessWidget {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Home Screen Widget Preview'),
+        title: Text(state.t(
+            'Home Screen Widget Preview', 'Pratinjau Widget Layar Utama')),
         content: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -389,7 +404,9 @@ class SettingsScreen extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${state.streakDays} Day Streak',
+                  Text(
+                      state.t('${state.streakDays} Day Streak',
+                          'Streak ${state.streakDays} Hari'),
                       style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w900,
@@ -403,34 +420,47 @@ class SettingsScreen extends StatelessWidget {
         ),
         actions: [
           ElevatedButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Nice!')),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(state.t('Nice!', 'Mantap!'))),
         ],
       ),
     );
   }
 
   void _showAboutDialog(BuildContext context) {
+    final state = AppStateScope.of(context);
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('About Rameen'),
+        title: Text(state.t('About Rameen', 'Tentang Rameen')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Engine: ${RustCoreBridge.instance.coreVersion}'),
+            Text(state.t(
+              'Engine: ${RustCoreBridge.instance.coreVersion}',
+              'Mesin: ${RustCoreBridge.instance.coreVersion}',
+            )),
             Text(
-                'Native FFI loaded: ${RustCoreBridge.instance.isNativeLoaded ? "YES (.so)" : "Fallback"}'),
+              state.t(
+                'Native FFI loaded: ${RustCoreBridge.instance.isNativeLoaded ? "YES (.so)" : "Fallback"}',
+                'FFI Native termuat: ${RustCoreBridge.instance.isNativeLoaded ? "YA (.so)" : "Cadangan"}',
+              ),
+            ),
             const SizedBox(height: 10),
-            const Text(
-              'Fonts: DotGothic16 & Klee One (SIL Open Font License 1.1).',
-              style: TextStyle(fontSize: 12.5),
+            Text(
+              state.t(
+                'Fonts: DotGothic16 & Klee One (SIL Open Font License 1.1).',
+                'Font: DotGothic16 & Klee One (Lisensi SIL Open Font 1.1).',
+              ),
+              style: const TextStyle(fontSize: 12.5),
             ),
           ],
         ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(state.t('Close', 'Tutup'))),
         ],
       ),
     );
