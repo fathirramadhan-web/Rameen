@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rameen/data/curriculum_data.dart';
 import 'package:rameen/main.dart';
 import 'package:rameen/models/models.dart';
+import 'package:rameen/screens/mock_test_tab.dart';
 import 'package:rameen/state/app_state.dart';
 import 'package:rameen/widgets/level_chapter_sheets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -306,6 +307,50 @@ void main() {
       expect(find.text('Kirim'), findsOneWidget);
       await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
+    });
+  });
+
+  group('BUG-04 JLPT Mock capacity label & timer auto-submit', () {
+    testWidgets('Shows accurate 10-question count and auto-submits exam at 00:00',
+        (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'onboardingComplete': true,
+        'isSignedIn': true,
+      });
+      final state = AppState();
+      await state.init();
+
+      await tester.pumpWidget(RameenApp(state: state));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Mock'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('72 questions per full set'), findsNothing);
+      expect(find.text('10 questions per set'), findsOneWidget);
+
+      final questions = CurriculumData.mockQuestions.take(10).toList();
+      await tester.pumpWidget(
+        AppStateScope(
+          state: state,
+          child: MaterialApp(
+            home: MockExamScreen(
+              level: JlptLevel.n5,
+              modeLabel: 'Mini mock N5',
+              timeLimitMinutes: 1,
+              questions: questions,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('01:00'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 60));
+      await tester.pumpAndSettle();
+
+      expect(find.text('JLPT Score Report'), findsOneWidget);
+      expect(state.mockHistory.length, 1);
     });
   });
 }

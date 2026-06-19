@@ -11,13 +11,18 @@ import '../widgets/rameen_brand.dart';
 class MockTestTab extends StatelessWidget {
   const MockTestTab({super.key});
 
+  List<MockQuestion> _questionsForLevel(JlptLevel level) {
+    final levelQs = CurriculumData.mockQuestions
+        .where((q) => q.level == level)
+        .toList();
+    return levelQs.length >= 4
+        ? levelQs
+        : CurriculumData.mockQuestions.take(10).toList();
+  }
+
   void _launchMock(BuildContext context, {required String mode, required int minutes}) {
     final state = AppStateScope.of(context);
-    final levelQs = CurriculumData.mockQuestions
-        .where((q) => q.level == state.currentLevel)
-        .toList();
-    final questions =
-        levelQs.length >= 4 ? levelQs : CurriculumData.mockQuestions.take(10).toList();
+    final questions = _questionsForLevel(state.currentLevel);
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -37,6 +42,7 @@ class MockTestTab extends StatelessWidget {
     final takenCount = state.mockHistory
         .where((r) => r.level == state.currentLevel)
         .length;
+    final questionCount = _questionsForLevel(state.currentLevel).length;
 
     return Column(
       children: [
@@ -206,7 +212,10 @@ class MockTestTab extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '72 questions per full set',
+                                state.t(
+                                  '$questionCount questions per set',
+                                  '$questionCount soal per paket',
+                                ),
                                 style: TextStyle(
                                   fontSize: 13.5,
                                   color: Theme.of(context)
@@ -481,6 +490,7 @@ class _MockExamScreenState extends State<MockExamScreen> {
   bool _showFurigana = false;
   late int _remainingSec;
   int _elapsedSec = 0;
+  bool _submitted = false;
   Timer? _timer;
 
   @override
@@ -488,7 +498,15 @@ class _MockExamScreenState extends State<MockExamScreen> {
     super.initState();
     _remainingSec = widget.timeLimitMinutes * 60;
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
+      if (!mounted || _submitted) return;
+      if (widget.timeLimitMinutes > 0 && _remainingSec <= 1) {
+        setState(() {
+          _elapsedSec += 1;
+          _remainingSec = 0;
+        });
+        _finishExam();
+        return;
+      }
       setState(() {
         _elapsedSec += 1;
         if (widget.timeLimitMinutes > 0 && _remainingSec > 0) {
@@ -511,6 +529,8 @@ class _MockExamScreenState extends State<MockExamScreen> {
   }
 
   void _finishExam() {
+    if (_submitted) return;
+    _submitted = true;
     _timer?.cancel();
     // Aggregate section stats and call Rust FFI JLPT scorer!
     final Map<String, List<int>> bySection = {};
