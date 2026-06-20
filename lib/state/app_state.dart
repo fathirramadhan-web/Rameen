@@ -62,6 +62,7 @@ class AppState extends ChangeNotifier {
   int? radioSleepMinutes;
   Set<String> completedRadioEpisodeIds = {};
   Timer? _radioTimer;
+  Timer? _radioSleepTimer;
 
   // Local Posts (Profile -> Posts)
   List<Map<String, String>> userPosts = [];
@@ -581,11 +582,26 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  int _activeRadioDurationSec() {
+    final id = activeRadioEpisodeId;
+    if (id == null) return 0;
+    final ep = CurriculumData.radioEpisodes.firstWhere(
+      (e) => e.id == id,
+      orElse: () => CurriculumData.radioEpisodes.first,
+    );
+    return ep.lines.last.startSec + 12;
+  }
+
   // Radio Player controls
   void startRadioEpisode(String episodeId, {bool resetTime = false}) {
     if (activeRadioEpisodeId != episodeId || resetTime) {
       activeRadioEpisodeId = episodeId;
       radioElapsedSec = 0;
+    } else {
+      final maxSec = _activeRadioDurationSec();
+      if (maxSec > 0 && radioElapsedSec >= maxSec) {
+        radioElapsedSec = 0;
+      }
     }
     isRadioPlaying = true;
     _startRadioTicker();
@@ -596,6 +612,10 @@ class AppState extends ChangeNotifier {
     if (activeRadioEpisodeId == null) return;
     isRadioPlaying = !isRadioPlaying;
     if (isRadioPlaying) {
+      final maxSec = _activeRadioDurationSec();
+      if (maxSec > 0 && radioElapsedSec >= maxSec) {
+        radioElapsedSec = 0;
+      }
       _startRadioTicker();
     } else {
       _radioTimer?.cancel();
@@ -609,7 +629,8 @@ class AppState extends ChangeNotifier {
   }
 
   void setRadioTime(int sec) {
-    radioElapsedSec = sec;
+    final maxSec = _activeRadioDurationSec();
+    radioElapsedSec = maxSec > 0 ? sec.clamp(0, maxSec) : sec.clamp(0, 3600);
     notifyListeners();
   }
 
@@ -617,19 +638,36 @@ class AppState extends ChangeNotifier {
     const speeds = [0.75, 1.0, 1.25, 1.5];
     final idx = speeds.indexOf(radioSpeed);
     radioSpeed = speeds[(idx + 1) % speeds.length];
+    if (isRadioPlaying) {
+      _startRadioTicker();
+    }
     notifyListeners();
   }
 
   void setRadioSleep(int? minutes) {
+    _radioSleepTimer?.cancel();
+    _radioSleepTimer = null;
     radioSleepMinutes = minutes;
+    if (minutes != null && minutes > 0) {
+      _radioSleepTimer = Timer(Duration(minutes: minutes), () {
+        _radioTimer?.cancel();
+        isRadioPlaying = false;
+        radioSleepMinutes = null;
+        _radioSleepTimer = null;
+        notifyListeners();
+      });
+    }
     notifyListeners();
   }
 
   void stopRadio() {
     _radioTimer?.cancel();
+    _radioSleepTimer?.cancel();
+    _radioSleepTimer = null;
     isRadioPlaying = false;
     activeRadioEpisodeId = null;
     radioElapsedSec = 0;
+    radioSleepMinutes = null;
     notifyListeners();
   }
 
@@ -641,9 +679,23 @@ class AppState extends ChangeNotifier {
 
   void _startRadioTicker() {
     _radioTimer?.cancel();
-    _radioTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+    final intervalMs = (1000 / radioSpeed).round().clamp(400, 2000);
+    _radioTimer = Timer.periodic(Duration(milliseconds: intervalMs), (_) {
       if (!isRadioPlaying) return;
-      radioElapsedSec += 1;
+      final maxSec = _activeRadioDurationSec();
+      if (maxSec > 0 && radioElapsedSec >= maxSec) {
+        isRadioPlaying = false;
+        _radioTimer?.cancel();
+        notifyListeners();
+        return;
+      }
+      radioElapsedSec = maxSec > 0
+          ? (radioElapsedSec + 1).clamp(0, maxSec)
+          : radioElapsedSec + 1;
+      if (maxSec > 0 && radioElapsedSec >= maxSec) {
+        isRadioPlaying = false;
+        _radioTimer?.cancel();
+      }
       notifyListeners();
     });
   }
@@ -651,6 +703,7 @@ class AppState extends ChangeNotifier {
   @override
   void dispose() {
     _radioTimer?.cancel();
+    _radioSleepTimer?.cancel();
     super.dispose();
   }
 }

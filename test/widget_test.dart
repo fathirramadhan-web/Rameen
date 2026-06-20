@@ -4,6 +4,7 @@ import 'package:rameen/data/curriculum_data.dart';
 import 'package:rameen/main.dart';
 import 'package:rameen/models/models.dart';
 import 'package:rameen/screens/mock_test_tab.dart';
+import 'package:rameen/screens/playground_tab.dart';
 import 'package:rameen/state/app_state.dart';
 import 'package:rameen/widgets/level_chapter_sheets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -351,6 +352,63 @@ void main() {
 
       expect(find.text('JLPT Score Report'), findsOneWidget);
       expect(state.mockHistory.length, 1);
+    });
+  });
+
+  group('BUG-05 Rameen Radio seek, speed, and sleep timer', () {
+    testWidgets('Matches +/-10s seek controls without wrapping 32s, applies speed, and stops on sleep timer',
+        (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final state = AppState();
+      await state.init();
+      addTearDown(state.dispose);
+
+      final ep2 = CurriculumData.radioEpisodes[1]; // duration 32s (startSec 20 + 12)
+      state.startRadioEpisode(ep2.id);
+
+      await tester.pumpWidget(
+        AppStateScope(
+          state: state,
+          child: MaterialApp(home: RadioPlayerScreen(episode: ep2)),
+        ),
+      );
+      await tester.pump();
+
+      // Speed 1.0x -> 1.25x -> 1.5x should tick faster than 1s/s
+      await tester.tap(find.text('1.0×'));
+      await tester.pump();
+      await tester.tap(find.text('1.25×'));
+      await tester.pump();
+      expect(state.radioSpeed, 1.5);
+
+      final beforeSpeed = state.radioElapsedSec;
+      await tester.pump(const Duration(seconds: 3));
+      expect(state.radioElapsedSec - beforeSpeed, greaterThanOrEqualTo(4));
+
+      // Seek +10 near 32s should clamp to 0:32 instead of wrapping to 0:00/0:01
+      state.setRadioTime(26);
+      await tester.pump();
+      expect(find.byIcon(Icons.forward_10_rounded), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.forward_10_rounded));
+      await tester.pump();
+      expect(state.radioElapsedSec, 32);
+      expect(find.text('0:32'), findsOneWidget);
+
+      // Rewind -10s should go from 32 to 22 (not 17)
+      await tester.tap(find.byIcon(Icons.replay_10_rounded));
+      await tester.pump();
+      expect(state.radioElapsedSec, 22);
+
+      // Sleep timer stops radio after 15 minutes
+      state.startRadioEpisode(ep2.id);
+      await tester.tap(find.byIcon(Icons.bedtime_outlined));
+      await tester.pump();
+      expect(state.radioSleepMinutes, 15);
+      expect(state.isRadioPlaying, isTrue);
+
+      await tester.pump(const Duration(minutes: 15));
+      expect(state.isRadioPlaying, isFalse);
+      expect(state.radioSleepMinutes, isNull);
     });
   });
 }

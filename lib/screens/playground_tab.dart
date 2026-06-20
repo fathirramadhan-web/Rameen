@@ -549,7 +549,7 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
     final state = AppStateScope.of(context);
     final lines = widget.episode.lines;
     final totalSec = lines.last.startSec + 12;
-    final elapsed = state.radioElapsedSec % totalSec;
+    final elapsed = state.radioElapsedSec.clamp(0, totalSec);
     int activeIdx = 0;
     for (int i = 0; i < lines.length; i++) {
       if (elapsed >= lines[i].startSec) activeIdx = i;
@@ -789,7 +789,7 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
               children: [
                 IconButton(
                   iconSize: 34,
-                  onPressed: () => state.seekRadio(-15, totalSec),
+                  onPressed: () => state.seekRadio(-10, totalSec),
                   icon: const Icon(Icons.replay_10_rounded),
                 ),
                 GestureDetector(
@@ -813,7 +813,7 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                 IconButton(
                   iconSize: 34,
                   onPressed: () => state.seekRadio(10, totalSec),
-                  icon: const Icon(Icons.forward_30_rounded),
+                  icon: const Icon(Icons.forward_10_rounded),
                 ),
               ],
             ),
