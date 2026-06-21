@@ -3,10 +3,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rameen/data/curriculum_data.dart';
 import 'package:rameen/main.dart';
 import 'package:rameen/models/models.dart';
+import 'package:rameen/screens/arcade_games.dart';
 import 'package:rameen/screens/mock_test_tab.dart';
 import 'package:rameen/screens/playground_tab.dart';
 import 'package:rameen/state/app_state.dart';
 import 'package:rameen/widgets/level_chapter_sheets.dart';
+import 'package:rameen/widgets/rameen_brand.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -409,6 +411,50 @@ void main() {
       await tester.pump(const Duration(minutes: 15));
       expect(state.isRadioPlaying, isFalse);
       expect(state.radioSleepMinutes, isNull);
+    });
+  });
+
+  group('BUG-06 Kanji Maze Game Over XP in _movePlayer', () {
+    testWidgets('Awards XP when player loses final heart via D-Pad move into Oni or decoy',
+        (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final state = AppState();
+      await state.init();
+      expect(state.totalXp, 120);
+
+      await tester.pumpWidget(
+        AppStateScope(
+          state: state,
+          child: const MaterialApp(home: KanjiMazeScreen()),
+        ),
+      );
+      await tester.pump();
+
+      // Step into Oni 3 times via D-Pad when Oni is orthogonally adjacent to (0,5)
+      int collisions = 0;
+      for (int tick = 0; tick < 60 && collisions < 3; tick++) {
+        if (find.text('GAME OVER').evaluate().isNotEmpty) break;
+        final playerCenter = tester.getCenter(find.byType(PixelAvatarWidget));
+        final oniCenter = tester.getCenter(find.text('👹'));
+        final dx = oniCenter.dx - playerCenter.dx;
+        final dy = oniCenter.dy - playerCenter.dy;
+        final cellStep = tester.getSize(find.byType(GridView)).width / 6;
+
+        if (dy.abs() < 12 && dx > 0 && dx <= cellStep + 6) {
+          await tester.tap(find.byIcon(Icons.keyboard_arrow_right_rounded));
+          await tester.pump();
+          collisions++;
+        } else if (dx.abs() < 12 && dy < 0 && -dy <= cellStep + 6) {
+          await tester.tap(find.byIcon(Icons.keyboard_arrow_up_rounded));
+          await tester.pump();
+          collisions++;
+        } else {
+          await tester.pump(const Duration(milliseconds: 900));
+        }
+      }
+
+      expect(find.text('GAME OVER'), findsOneWidget);
+      expect(state.totalXp, greaterThanOrEqualTo(130));
     });
   });
 }

@@ -605,6 +605,18 @@ class _KanjiMazeScreenState extends State<KanjiMazeScreen> {
     _decoyY = 1;
   }
 
+  void _applyMazeDamage({bool resetPlayer = false}) {
+    _hearts -= 1;
+    if (resetPlayer) {
+      _px = 0;
+      _py = 5;
+    }
+    if (_hearts <= 0 && !_gameOver) {
+      _gameOver = true;
+      AppStateScope.of(context).addXp((_score ~/ 30).clamp(10, 120));
+    }
+  }
+
   void _moveOni() {
     final dx = (_px - _oniX).sign;
     final dy = (_py - _oniY).sign;
@@ -618,13 +630,7 @@ class _KanjiMazeScreenState extends State<KanjiMazeScreen> {
       _oniX = nx.clamp(0, _cols - 1);
       _oniY = ny.clamp(0, _rows - 1);
       if (_oniX == _px && _oniY == _py) {
-        _hearts -= 1;
-        _px = 0;
-        _py = 5;
-        if (_hearts <= 0) {
-          _gameOver = true;
-          AppStateScope.of(context).addXp((_score ~/ 30).clamp(10, 120));
-        }
+        _applyMazeDamage(resetPlayer: true);
       }
     });
   }
@@ -642,15 +648,11 @@ class _KanjiMazeScreenState extends State<KanjiMazeScreen> {
         _stage += 1;
         _spawnStage();
       } else if (_px == _decoyX && _py == _decoyY) {
-        _hearts -= 1;
         AppStateScope.of(context).recordArcadeMiss(_target.id);
         _decoyX = -1;
-        if (_hearts <= 0) _gameOver = true;
+        _applyMazeDamage();
       } else if (_px == _oniX && _py == _oniY) {
-        _hearts -= 1;
-        _px = 0;
-        _py = 5;
-        if (_hearts <= 0) _gameOver = true;
+        _applyMazeDamage(resetPlayer: true);
       }
     });
   }
