@@ -190,9 +190,11 @@ class _DrillScreenState extends State<DrillScreen> {
       final acc = ((_correctCount / _questions.length) * 100).round();
       final passThreshold = widget.isSkipTest ? 75 : 60;
       final passed = acc >= passThreshold;
-      final stampIdx =
-          (state.completedLessonIds.length) % CurriculumData.allStamps.length;
-      final stamp = CurriculumData.allStamps[stampIdx];
+      final lockedStamps = CurriculumData.allStamps
+          .where((s) => !state.unlockedStampIds.contains(s.id))
+          .toList();
+      final StampItem? newlyUnlockedStamp =
+          lockedStamps.isNotEmpty ? lockedStamps.first : null;
 
       if (!passed) {
         state.addXp((_sessionXp ~/ 2).clamp(5, 50));
@@ -208,7 +210,7 @@ class _DrillScreenState extends State<DrillScreen> {
         state.completeChapterSteps(
           chaptersToComplete: toComplete,
           earnedXp: _sessionXp,
-          unlockStampId: stamp.id,
+          unlockStampId: newlyUnlockedStamp?.id,
         );
       } else {
         state.recordDrillResult(
@@ -216,7 +218,7 @@ class _DrillScreenState extends State<DrillScreen> {
           earnedXp: _sessionXp,
           correctVocabIds: _correctVocabIds,
           wrongVocabIds: _wrongVocabIds,
-          unlockStampId: stamp.id,
+          unlockStampId: newlyUnlockedStamp?.id,
         );
       }
 
@@ -234,7 +236,7 @@ class _DrillScreenState extends State<DrillScreen> {
           : null;
 
       _showSummaryDialog(
-        stamp,
+        newlyUnlockedStamp,
         acc: acc,
         nextChapter: nextChapter,
         nextChapterIndex: targetNextIdx,
@@ -316,7 +318,7 @@ class _DrillScreenState extends State<DrillScreen> {
   }
 
   void _showSummaryDialog(
-    StampItem stamp, {
+    StampItem? unlockedStamp, {
     required int acc,
     StudyChapter? nextChapter,
     int? nextChapterIndex,
@@ -336,7 +338,11 @@ class _DrillScreenState extends State<DrillScreen> {
                 color: RameenColors.primaryLight,
                 shape: BoxShape.circle,
               ),
-              child: Icon(stamp.icon, color: stamp.tint, size: 36),
+              child: Icon(
+                unlockedStamp?.icon ?? Icons.emoji_events_rounded,
+                color: unlockedStamp?.tint ?? RameenColors.primary,
+                size: 36,
+              ),
             ),
             const SizedBox(height: 12),
             Text(
@@ -389,31 +395,37 @@ class _DrillScreenState extends State<DrillScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 10),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: RameenColors.amberLight,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.approval_rounded, color: stamp.tint, size: 20),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      'Stamp unlocked: ${stamp.nameEn} (${stamp.nameJp})',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                        color: RameenColors.inkDark,
+            if (unlockedStamp != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: RameenColors.amberLight,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.approval_rounded,
+                        color: unlockedStamp.tint, size: 20),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        state.t(
+                          'Stamp unlocked: ${unlockedStamp.nameEn} (${unlockedStamp.nameJp})',
+                          'Stempel terbuka: ${unlockedStamp.nameEn} (${unlockedStamp.nameJp})',
+                        ),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          color: RameenColors.inkDark,
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ],
           ],
         ),
         actions: [

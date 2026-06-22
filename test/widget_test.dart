@@ -4,6 +4,7 @@ import 'package:rameen/data/curriculum_data.dart';
 import 'package:rameen/main.dart';
 import 'package:rameen/models/models.dart';
 import 'package:rameen/screens/arcade_games.dart';
+import 'package:rameen/screens/drill_screen.dart';
 import 'package:rameen/screens/mock_test_tab.dart';
 import 'package:rameen/screens/playground_tab.dart';
 import 'package:rameen/state/app_state.dart';
@@ -455,6 +456,101 @@ void main() {
 
       expect(find.text('GAME OVER'), findsOneWidget);
       expect(state.totalXp, greaterThanOrEqualTo(130));
+    });
+  });
+
+  group('BUG-07 DrillScreen stamp unlock deduplication', () {
+    Future<void> completeHiraganaStep(
+      WidgetTester tester,
+      AppState state,
+      StudyChapter hiragana,
+      int stepIndex,
+    ) async {
+      await tester.pumpWidget(
+        AppStateScope(
+          state: state,
+          child: MaterialApp(
+            key: ValueKey('drill_step_$stepIndex'),
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => DrillScreen(
+                          chapter: hiragana,
+                          stepIndex: stepIndex,
+                        ),
+                      ),
+                    ),
+                    child: const Text('Launch Drill'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Launch Drill'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Start Drill'));
+      await tester.pumpAndSettle();
+
+      for (int i = 0; i < 8; i++) {
+        final gridCards = find.descendant(
+          of: find.byType(GridView),
+          matching: find.byType(InkWell),
+        );
+        final promptKana = tester
+            .widgetList<Text>(find.byType(Text))
+            .map((t) => t.data ?? '')
+            .firstWhere((s) => CurriculumData.hiraganaList.any((k) => k.kana == s));
+        final expectedRomaji = CurriculumData.hiraganaList
+            .firstWhere((k) => k.kana == promptKana)
+            .romaji;
+        await tester.tap(find.descendant(of: gridCards, matching: find.text(expectedRomaji)));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(i == 7 ? 'Finish Drill' : 'Continue'));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    testWidgets('Does not announce already-unlocked stamps and hides banner when all stamps unlocked',
+        (WidgetTester tester) async {
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 3.0;
+
+      SharedPreferences.setMockInitialValues({});
+      final state = AppState();
+      await state.init();
+      expect(state.unlockedStampIds, {'cuisine_01', 'cuisine_02'});
+
+      final hiragana = CurriculumData.chaptersForLevel(JlptLevel.n5).first;
+      await completeHiraganaStep(tester, state, hiragana, 1);
+
+      expect(find.text('Step Complete!'), findsOneWidget);
+      expect(find.textContaining('Shoyu Ramen'), findsNothing);
+      expect(state.unlockedStampIds.length, 3);
+      expect(find.textContaining('Stamp unlocked:'), findsOneWidget);
+      await tester.tap(find.text('Back to Climb'));
+      await tester.pumpAndSettle();
+
+      // Now unlock all remaining stamps and finish Step 2 -> no "Stamp unlocked" banner
+      for (final st in CurriculumData.allStamps) {
+        state.unlockedStampIds.add(st.id);
+      }
+      await completeHiraganaStep(tester, state, hiragana, 2);
+
+      expect(find.text('Step Complete!'), findsOneWidget);
+      expect(find.textContaining('Stamp unlocked:'), findsNothing);
     });
   });
 }
