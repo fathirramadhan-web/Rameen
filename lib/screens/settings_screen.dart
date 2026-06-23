@@ -192,6 +192,12 @@ class SettingsScreen extends StatelessWidget {
               subtitle: Text(state.email),
             ),
             ListTile(
+              leading: const Icon(Icons.track_changes_rounded,
+                  color: RameenColors.primary),
+              title: Text(state.t('Study goal', 'Target belajar')),
+              subtitle: Text(state.userGoal),
+            ),
+            ListTile(
               leading: const Icon(Icons.face_retouching_natural_rounded,
                   color: RameenColors.primary),
               title: Text(state.t('Customize Pixel Avatar', 'Ubah Avatar Piksel')),

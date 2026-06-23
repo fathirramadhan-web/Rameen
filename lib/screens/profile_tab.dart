@@ -197,6 +197,33 @@ class _ProfileTabState extends State<ProfileTab> {
                           .withValues(alpha: 0.65),
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: RameenColors.primaryLight,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.track_changes_rounded,
+                            size: 14, color: RameenColors.primary),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            state.userGoal,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w700,
+                              color: RameenColors.primaryDark,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                   const SizedBox(height: 14),
 
                   // Quick Stats Strip

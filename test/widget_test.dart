@@ -304,7 +304,8 @@ void main() {
       // Return to Profile -> Share milestone dialog
       Navigator.pop(tester.element(find.text('PAKET ANDA')));
       await tester.pumpAndSettle();
-      await tester.ensureVisible(find.text('Bagikan progres belajar'));
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -150));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Bagikan progres belajar'));
       await tester.pumpAndSettle();
       expect(find.text('Bagikan progres belajar'), findsNWidgets(2));
@@ -551,6 +552,56 @@ void main() {
 
       expect(find.text('Step Complete!'), findsOneWidget);
       expect(find.textContaining('Stamp unlocked:'), findsNothing);
+    });
+  });
+
+  group('BUG-08 Account isolation on sign out & userGoal display', () {
+    testWidgets('Renders userGoal on Profile and isolates progress across different accounts',
+        (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final state = AppState();
+      await state.init();
+
+      state.registerEmailAccount(
+        goal: 'Speak Japanese with confidence',
+        userEmail: 'fathir@rameen.app',
+        password: 'password123',
+        name: 'fathir',
+      );
+      state.addXp(200);
+      state.setThemeMode(ThemeMode.dark);
+      expect(state.totalXp, 320);
+
+      await tester.pumpWidget(RameenApp(state: state));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+      expect(find.text('Speak Japanese with confidence'), findsOneWidget);
+
+      // Sign out and sign up with a different email
+      state.signOut();
+      state.registerEmailAccount(
+        goal: 'Pass the JLPT',
+        userEmail: 'other@rameen.app',
+        password: 'password123',
+        name: 'other',
+      );
+      await tester.pumpAndSettle();
+
+      expect(state.totalXp, 120);
+      expect(state.themeMode, ThemeMode.dark);
+      expect(find.text('Pass the JLPT'), findsOneWidget);
+
+      // Log back in as first user -> restores 320 XP and original goal
+      state.signOut();
+      state.completeOnboarding(
+        goal: 'Pass the JLPT',
+        userEmail: 'fathir@rameen.app',
+        preserveExistingGoal: true,
+      );
+      expect(state.totalXp, 320);
+      expect(state.userGoal, 'Speak Japanese with confidence');
     });
   });
 }

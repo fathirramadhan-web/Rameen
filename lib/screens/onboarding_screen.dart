@@ -360,6 +360,7 @@ class _EmailAuthScreenState extends State<EmailAuthScreen> {
         goal: widget.initialGoal,
         userEmail: email,
         name: sameUser ? null : cleanName,
+        preserveExistingGoal: true,
       );
     } else {
       state.registerEmailAccount(

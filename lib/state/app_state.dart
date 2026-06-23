@@ -19,6 +19,7 @@ class AppState extends ChangeNotifier {
   String bio = 'Learning Japanese with Rameen';
   bool isProfilePublic = false;
   Map<String, String> registeredAccounts = {};
+  Map<String, Map<String, dynamic>> accountSnapshots = {};
 
   // Learning Progress
   JlptLevel currentLevel = JlptLevel.n5;
@@ -157,6 +158,14 @@ class AppState extends ChangeNotifier {
       );
     }
 
+    final snapshotsRaw = _prefs?.getString('accountSnapshots');
+    if (snapshotsRaw != null) {
+      final decoded = jsonDecode(snapshotsRaw) as Map<String, dynamic>;
+      accountSnapshots = decoded.map(
+        (k, v) => MapEntry(k, Map<String, dynamic>.from(v as Map)),
+      );
+    }
+
     targetExamDate = _prefs?.getString('targetExamDate') ?? 'Dec 6, 2026';
     final tm = _prefs?.getString('themeMode') ?? 'light';
     themeMode = tm == 'dark'
@@ -214,6 +223,10 @@ class AppState extends ChangeNotifier {
     await p.setString('userPosts', jsonEncode(userPosts));
     await p.setString('srsCards', jsonEncode(srsCards));
     await p.setString('registeredAccounts', jsonEncode(registeredAccounts));
+    if (isSignedIn || onboardingComplete) {
+      accountSnapshots[email.trim().toLowerCase()] = _exportAccountSnapshot();
+    }
+    await p.setString('accountSnapshots', jsonEncode(accountSnapshots));
     await p.setString('targetExamDate', targetExamDate);
     await p.setString(
       'themeMode',
@@ -267,21 +280,166 @@ class AppState extends ChangeNotifier {
     return AuthLoginStatus.success;
   }
 
+  Map<String, dynamic> _exportAccountSnapshot() => {
+        'userGoal': userGoal,
+        'displayName': displayName,
+        'bio': bio,
+        'isProfilePublic': isProfilePublic,
+        'currentLevel': currentLevel.code,
+        'currentChapterIndex': currentChapterIndex,
+        'streakDays': streakDays,
+        'todayXp': todayXp,
+        'totalXp': totalXp,
+        'completedLessonIds': completedLessonIds.toList(),
+        'learnedWordIds': learnedWordIds.toList(),
+        'missedWordIds': missedWordIds.toList(),
+        'bookmarkedWordIds': bookmarkedWordIds.toList(),
+        'customLists': customLists.map((e) => e.toJson()).toList(),
+        'likedCommunityIds': likedCommunityIds.toList(),
+        'savedCommunityIds': savedCommunityIds.toList(),
+        'followedAuthors': followedAuthors.toList(),
+        'unlockedStampIds': unlockedStampIds.toList(),
+        'completedRadioEpisodeIds': completedRadioEpisodeIds.toList(),
+        'mockHistory': mockHistory.map((e) => e.toJson()).toList(),
+        'targetExamDate': targetExamDate,
+        'avatar': avatar.toJson(),
+        'userPosts': userPosts,
+        'srsCards': srsCards,
+      };
+
+  void _resetAccountProgressToDefaults() {
+    userGoal = 'Pass the JLPT';
+    displayName = 'RamenClimber';
+    bio = 'Learning Japanese with Rameen';
+    isProfilePublic = false;
+    currentLevel = JlptLevel.n5;
+    currentChapterIndex = 0;
+    streakDays = 1;
+    todayXp = 0;
+    totalXp = 120;
+    completedLessonIds = {};
+    learnedWordIds = {};
+    missedWordIds = {};
+    bookmarkedWordIds = {};
+    customLists = [];
+    likedCommunityIds = {};
+    savedCommunityIds = {};
+    followedAuthors = {};
+    unlockedStampIds = {'cuisine_01', 'cuisine_02'};
+    completedRadioEpisodeIds = {};
+    mockHistory = [];
+    targetExamDate = 'Dec 6, 2026';
+    avatar = const AvatarConfig();
+    userPosts = [];
+    srsCards = {};
+  }
+
+  void _applyAccountSnapshot(Map<String, dynamic> snap) {
+    userGoal = (snap['userGoal'] as String?) ?? 'Pass the JLPT';
+    displayName = (snap['displayName'] as String?) ?? 'RamenClimber';
+    bio = (snap['bio'] as String?) ?? 'Learning Japanese with Rameen';
+    isProfilePublic = (snap['isProfilePublic'] as bool?) ?? false;
+    final lvl = (snap['currentLevel'] as String?) ?? 'N5';
+    currentLevel = JlptLevel.values.firstWhere(
+      (l) => l.code == lvl,
+      orElse: () => JlptLevel.n5,
+    );
+    currentChapterIndex = (snap['currentChapterIndex'] as int?) ?? 0;
+    streakDays = (snap['streakDays'] as int?) ?? 1;
+    todayXp = (snap['todayXp'] as int?) ?? 0;
+    totalXp = (snap['totalXp'] as int?) ?? 120;
+    completedLessonIds =
+        Set<String>.from(snap['completedLessonIds'] as List? ?? const []);
+    learnedWordIds =
+        Set<String>.from(snap['learnedWordIds'] as List? ?? const []);
+    missedWordIds =
+        Set<String>.from(snap['missedWordIds'] as List? ?? const []);
+    bookmarkedWordIds =
+        Set<String>.from(snap['bookmarkedWordIds'] as List? ?? const []);
+    customLists = (snap['customLists'] as List? ?? const [])
+        .map((e) => CustomWordList.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    likedCommunityIds =
+        Set<String>.from(snap['likedCommunityIds'] as List? ?? const []);
+    savedCommunityIds =
+        Set<String>.from(snap['savedCommunityIds'] as List? ?? const []);
+    followedAuthors =
+        Set<String>.from(snap['followedAuthors'] as List? ?? const []);
+    unlockedStampIds = Set<String>.from(
+      snap['unlockedStampIds'] as List? ?? const ['cuisine_01', 'cuisine_02'],
+    );
+    completedRadioEpisodeIds =
+        Set<String>.from(snap['completedRadioEpisodeIds'] as List? ?? const []);
+    mockHistory = (snap['mockHistory'] as List? ?? const [])
+        .map((e) => MockTestResult.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList();
+    targetExamDate = (snap['targetExamDate'] as String?) ?? 'Dec 6, 2026';
+    final av = snap['avatar'];
+    avatar = av is Map
+        ? AvatarConfig.fromJson(Map<String, dynamic>.from(av))
+        : const AvatarConfig();
+    userPosts = (snap['userPosts'] as List? ?? const [])
+        .map((e) => Map<String, String>.from(e as Map))
+        .toList();
+    final srs = snap['srsCards'];
+    srsCards = srs is Map
+        ? srs.map((k, v) => MapEntry(k.toString(), Map<String, dynamic>.from(v as Map)))
+        : {};
+    final chapters = CurriculumData.chaptersForLevel(currentLevel);
+    if (currentChapterIndex < 0 ||
+        currentChapterIndex >= chapters.length ||
+        !isChapterUnlocked(chapters, currentChapterIndex)) {
+      currentChapterIndex = highestUnlockedChapterIndex(chapters);
+    }
+  }
+
   void completeOnboarding({
     required String goal,
     String? userEmail,
     String? name,
+    bool preserveExistingGoal = false,
   }) {
-    userGoal = goal;
-    if (userEmail != null && userEmail.isNotEmpty) email = userEmail;
-    if (name != null && name.isNotEmpty) displayName = name;
+    final prevKey = email.trim().toLowerCase();
+    if (isSignedIn ||
+        onboardingComplete ||
+        accountSnapshots.containsKey(prevKey)) {
+      accountSnapshots[prevKey] = _exportAccountSnapshot();
+    }
+
+    final targetEmail =
+        (userEmail != null && userEmail.isNotEmpty) ? userEmail.trim() : email;
+    final newKey = targetEmail.toLowerCase();
+
+    if (accountSnapshots.containsKey(newKey)) {
+      _applyAccountSnapshot(accountSnapshots[newKey]!);
+      if (!preserveExistingGoal) userGoal = goal;
+      if (name != null && name.isNotEmpty) displayName = name;
+    } else {
+      if (prevKey != newKey &&
+          (accountSnapshots.isNotEmpty || isSignedIn || onboardingComplete)) {
+        _resetAccountProgressToDefaults();
+      }
+      userGoal = goal;
+      if (name != null && name.isNotEmpty) displayName = name;
+    }
+
+    email = targetEmail;
     onboardingComplete = true;
     isSignedIn = true;
+    accountSnapshots[newKey] = _exportAccountSnapshot();
     _save();
     notifyListeners();
   }
 
   void signOut() {
+    accountSnapshots[email.trim().toLowerCase()] = _exportAccountSnapshot();
+    _radioTimer?.cancel();
+    _radioSleepTimer?.cancel();
+    _radioSleepTimer = null;
+    isRadioPlaying = false;
+    activeRadioEpisodeId = null;
+    radioElapsedSec = 0;
+    radioSleepMinutes = null;
     isSignedIn = false;
     onboardingComplete = false;
     _save();
