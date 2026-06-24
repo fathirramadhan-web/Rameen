@@ -604,4 +604,43 @@ void main() {
       expect(state.userGoal, 'Speak Japanese with confidence');
     });
   });
+
+  group('BUG-09 Word count singular vs plural grammar', () {
+    testWidgets('Displays "1 word" instead of "1 words" in Library and Profile lists',
+        (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'onboardingComplete': true,
+        'isSignedIn': true,
+      });
+      final state = AppState();
+      await state.init();
+      state.missedWordIds.add('v01');
+      state.bookmarkedWordIds.add('v02');
+      state.customLists.add(const CustomWordList(
+        id: 'list_1',
+        name: 'Single Word List',
+        description: 'Test',
+        colorValue: 0xFFD94826,
+        wordIds: ['v01'],
+      ));
+
+      await tester.pumpWidget(RameenApp(state: state));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Library'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1 words'), findsNothing);
+      expect(find.text('1 word'), findsNWidgets(3));
+
+      // Profile -> Lists also shows "1 word" instead of "1 words"
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Lists'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('1 words'), findsNothing);
+      expect(find.textContaining('1 word · Test'), findsOneWidget);
+    });
+  });
 }

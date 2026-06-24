@@ -464,7 +464,8 @@ class _ProfileTabState extends State<ProfileTab> {
                 ),
                 title: Text(l.name,
                     style: const TextStyle(fontWeight: FontWeight.w800)),
-                subtitle: Text('${l.wordIds.length} words · ${l.description}'),
+                subtitle: Text(
+                    '${state.formatWordCount(l.wordIds.length)} · ${l.description}'),
               ),
             ),
           )

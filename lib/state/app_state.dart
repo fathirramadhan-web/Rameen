@@ -75,6 +75,14 @@ class AppState extends ChangeNotifier {
 
   String t(String en, String id) => isId ? id : en;
 
+  String formatWordCount(int count, {bool capitalized = false}) {
+    if (isId) return '$count kata';
+    final noun = count == 1
+        ? (capitalized ? 'Word' : 'word')
+        : (capitalized ? 'Words' : 'words');
+    return '$count $noun';
+  }
+
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
     onboardingComplete = _prefs?.getBool('onboardingComplete') ?? false;

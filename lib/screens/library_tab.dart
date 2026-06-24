@@ -718,7 +718,7 @@ class _LibraryTabState extends State<LibraryTab> {
                         right: 0,
                         bottom: 0,
                         child: Text(
-                          '${words.length} words',
+                          state.formatWordCount(words.length),
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: 12.5,
@@ -805,6 +805,7 @@ class _WordbookGridTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final state = AppStateScope.of(context);
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -836,7 +837,7 @@ class _WordbookGridTile extends StatelessWidget {
                   right: 0,
                   bottom: 2,
                   child: Text(
-                    '$count words',
+                    state.formatWordCount(count),
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
@@ -969,7 +970,11 @@ class WordListDetailScreen extends StatelessWidget {
                     ),
                     icon: const Icon(Icons.style_rounded, color: Colors.white),
                     label: Text(
-                        'Study ${effectiveWords.length} Words · Flashcards'),
+                      state.t(
+                        'Study ${state.formatWordCount(effectiveWords.length, capitalized: true)} · Flashcards',
+                        'Pelajari ${state.formatWordCount(effectiveWords.length)} · Flashcard',
+                      ),
+                    ),
                   ),
                 ),
                 Expanded(
