@@ -534,6 +534,7 @@ class _DrillScreenState extends State<DrillScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: state.t('Close drill', 'Tutup latihan'),
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.pop(context),
         ),
@@ -935,6 +936,7 @@ class _DrillScreenState extends State<DrillScreen> {
               Row(
                 children: [
                   IconButton(
+                    tooltip: state.t('Close drill', 'Tutup latihan'),
                     icon: const Icon(Icons.close_rounded),
                     onPressed: _confirmExitQuiz,
                   ),
@@ -1077,6 +1079,12 @@ class _DrillScreenState extends State<DrillScreen> {
                                   if (q.vocabId != null) ...[
                                     const SizedBox(width: 10),
                                     IconButton.outlined(
+                                      tooltip: state.bookmarkedWordIds
+                                              .contains(q.vocabId)
+                                          ? state.t('Remove bookmark',
+                                              'Hapus favorit')
+                                          : state.t('Bookmark word',
+                                              'Simpan favorit'),
                                       onPressed: () =>
                                           state.toggleBookmark(q.vocabId!),
                                       icon: Icon(

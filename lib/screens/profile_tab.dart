@@ -133,11 +133,13 @@ class _ProfileTabState extends State<ProfileTab> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       IconButton(
+                        tooltip: state.t('Notifications', 'Notifikasi'),
                         onPressed: _showNotificationsSheet,
                         icon: const Icon(Icons.notifications_none_rounded,
                             size: 26),
                       ),
                       IconButton(
+                        tooltip: state.t('Settings', 'Pengaturan'),
                         onPressed: () => Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -757,6 +759,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: state.t('Close', 'Tutup'),
           icon: const Icon(Icons.close_rounded),
           onPressed: () => Navigator.pop(context),
         ),

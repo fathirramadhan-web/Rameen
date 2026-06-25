@@ -772,6 +772,7 @@ class _TalkChatScreenState extends State<TalkChatScreen> {
                     radius: 24,
                     backgroundColor: RameenColors.primary,
                     child: IconButton(
+                      tooltip: state.t('Send message', 'Kirim pesan'),
                       onPressed: _sending ? null : () => _send(_ctrl.text),
                       icon: _sending
                           ? const SizedBox(

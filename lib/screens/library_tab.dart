@@ -162,6 +162,9 @@ class _LibraryTabState extends State<LibraryTab> {
               ),
               const SizedBox(width: 6),
               IconButton(
+                tooltip: _searching
+                    ? state.t('Close search', 'Tutup pencarian')
+                    : state.t('Search vocabulary', 'Cari kosakata'),
                 onPressed: () => setState(() {
                   _searching = !_searching;
                   if (!_searching) _searchCtrl.clear();
@@ -329,6 +332,9 @@ class _LibraryTabState extends State<LibraryTab> {
               child: Text(state.isId ? v.meaningId : v.meaningEn),
             ),
             trailing: IconButton(
+              tooltip: isStarred
+                  ? state.t('Remove bookmark', 'Hapus favorit')
+                  : state.t('Bookmark word', 'Simpan favorit'),
               icon: Icon(
                 isStarred ? Icons.star_rounded : Icons.star_outline_rounded,
                 color: RameenColors.amber,
@@ -769,6 +775,7 @@ class _LibraryTabState extends State<LibraryTab> {
                     label: Text(saved ? 'Saved' : 'Save'),
                   ),
                   IconButton(
+                    tooltip: state.t('Share word list', 'Bagikan daftar kata'),
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text('Link copied for "${c.title}"')),
@@ -914,6 +921,7 @@ class WordListDetailScreen extends StatelessWidget {
         actions: [
           if (customListId != null)
             IconButton(
+              tooltip: state.t('Add words', 'Tambah kata'),
               icon: const Icon(Icons.add_circle_outline_rounded),
               onPressed: () => _showAddWordPicker(context, customListId!),
             ),
@@ -1040,6 +1048,9 @@ class WordListDetailScreen extends StatelessWidget {
                                 ),
                               ),
                               IconButton(
+                                tooltip: starred
+                                    ? state.t('Remove bookmark', 'Hapus favorit')
+                                    : state.t('Bookmark word', 'Simpan favorit'),
                                 icon: Icon(
                                   starred
                                       ? Icons.star_rounded

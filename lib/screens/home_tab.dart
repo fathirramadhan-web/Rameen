@@ -77,20 +77,27 @@ class _HomeTabState extends State<HomeTab> {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    GestureDetector(
-                      onTap: widget.onOpenProfile,
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: RameenColors.primary.withValues(alpha: 0.3),
+                    Semantics(
+                      button: true,
+                      label: state.t('Open profile', 'Buka profil'),
+                      excludeSemantics: true,
+                      child: GestureDetector(
+                        onTap: widget.onOpenProfile,
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: RameenColors.primary.withValues(alpha: 0.3),
+                            ),
                           ),
+                          child:
+                              PixelAvatarWidget(config: state.avatar, size: 32),
                         ),
-                        child: PixelAvatarWidget(config: state.avatar, size: 32),
                       ),
                     ),
                     IconButton(
+                      tooltip: state.t('Settings', 'Pengaturan'),
                       onPressed: widget.onOpenSettings,
                       icon: Icon(
                         Icons.settings_outlined,
@@ -228,6 +235,10 @@ class _HomeTabState extends State<HomeTab> {
                                   ? RameenColors.primary
                                   : RameenColors.inkMuted,
                               badge: '${state.streakDays}',
+                              semanticLabel: state.t(
+                                'Streak ${state.streakDays} days',
+                                'Streak ${state.streakDays} hari',
+                              ),
                               onTap: () => setState(
                                   () => _showStreakTooltip = !_showStreakTooltip),
                             ),
@@ -236,6 +247,10 @@ class _HomeTabState extends State<HomeTab> {
                               icon: Icons.approval_rounded,
                               iconColor: RameenColors.amber,
                               badge: '${state.unlockedStampIds.length}',
+                              semanticLabel: state.t(
+                                'Stamps ${state.unlockedStampIds.length}',
+                                'Stempel ${state.unlockedStampIds.length}',
+                              ),
                               onTap: widget.onOpenStamps,
                             ),
                           ],
@@ -329,20 +344,26 @@ class _FloatingMapCircle extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
   final String badge;
+  final String semanticLabel;
   final VoidCallback onTap;
 
   const _FloatingMapCircle({
     required this.icon,
     required this.iconColor,
     required this.badge,
+    required this.semanticLabel,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Stack(
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Stack(
         clipBehavior: Clip.none,
         children: [
           Container(
@@ -381,6 +402,7 @@ class _FloatingMapCircle extends StatelessWidget {
             ),
           ),
         ],
+        ),
       ),
     );
   }

@@ -643,4 +643,57 @@ void main() {
       expect(find.textContaining('1 word · Test'), findsOneWidget);
     });
   });
+
+  group('BUG-10 Accessibility Semantics labels on icon controls', () {
+    testWidgets('Exposes Semantics labels on Home, Profile, Library, and Radio icon controls',
+        (WidgetTester tester) async {
+      final semantics = tester.ensureSemantics();
+
+      SharedPreferences.setMockInitialValues({
+        'onboardingComplete': true,
+        'isSignedIn': true,
+      });
+      final state = AppState();
+      await state.init();
+
+      await tester.pumpWidget(RameenApp(state: state));
+      await tester.pumpAndSettle();
+
+      // HomeTab avatar, streak, stamps & settings icon semantics
+      expect(find.bySemanticsLabel('Open profile'), findsOneWidget);
+      expect(find.byTooltip('Settings'), findsOneWidget);
+      expect(find.bySemanticsLabel('Streak 1 days'), findsOneWidget);
+      expect(find.bySemanticsLabel('Stamps 2'), findsOneWidget);
+
+      // LibraryTab search icon semantics
+      await tester.tap(find.text('Library'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Search vocabulary'), findsOneWidget);
+
+      // ProfileTab notifications & settings icon semantics
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Notifications'), findsOneWidget);
+      expect(find.byTooltip('Settings'), findsOneWidget);
+
+      // RadioPlayerScreen icon semantics
+      state.startRadioEpisode(CurriculumData.radioEpisodes.first.id);
+      await tester.pumpWidget(
+        AppStateScope(
+          state: state,
+          child: MaterialApp(
+            home: RadioPlayerScreen(episode: CurriculumData.radioEpisodes.first),
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byTooltip('Minimize radio player'), findsOneWidget);
+      expect(find.byTooltip('Rewind 10 seconds'), findsOneWidget);
+      expect(find.byTooltip('Forward 10 seconds'), findsOneWidget);
+      expect(find.bySemanticsLabel('Pause radio'), findsOneWidget);
+      state.stopRadio();
+      state.dispose();
+      semantics.dispose();
+    });
+  });
 }

@@ -559,6 +559,7 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
+          tooltip: state.t('Minimize radio player', 'Minimalkan pemutar radio'),
           icon: const Icon(Icons.keyboard_arrow_down_rounded, size: 30),
           onPressed: () => Navigator.pop(context),
         ),
@@ -581,7 +582,7 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.check_circle_outline_rounded),
-            tooltip: 'Mark episode completed',
+            tooltip: state.t('Mark episode completed', 'Tandai episode selesai'),
             onPressed: () {
               state.markRadioEpisodeCompleted(widget.episode.id);
               ScaffoldMessenger.of(context).showSnackBar(
@@ -788,29 +789,38 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
                 IconButton(
+                  tooltip: state.t('Rewind 10 seconds', 'Mundur 10 detik'),
                   iconSize: 34,
                   onPressed: () => state.seekRadio(-10, totalSec),
                   icon: const Icon(Icons.replay_10_rounded),
                 ),
-                GestureDetector(
-                  onTap: state.toggleRadioPlayPause,
-                  child: Container(
-                    width: 72,
-                    height: 72,
-                    decoration: const BoxDecoration(
-                      color: RameenColors.primary,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(
-                      state.isRadioPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                      color: Colors.white,
-                      size: 38,
+                Semantics(
+                  button: true,
+                  label: state.isRadioPlaying
+                      ? state.t('Pause radio', 'Jeda radio')
+                      : state.t('Play radio', 'Putar radio'),
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    onTap: state.toggleRadioPlayPause,
+                    child: Container(
+                      width: 72,
+                      height: 72,
+                      decoration: const BoxDecoration(
+                        color: RameenColors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        state.isRadioPlaying
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        color: Colors.white,
+                        size: 38,
+                      ),
                     ),
                   ),
                 ),
                 IconButton(
+                  tooltip: state.t('Forward 10 seconds', 'Maju 10 detik'),
                   iconSize: 34,
                   onPressed: () => state.seekRadio(10, totalSec),
                   icon: const Icon(Icons.forward_10_rounded),
@@ -834,6 +844,8 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                   ),
                 ),
                 IconButton(
+                  tooltip: state.t(
+                      'Toggle translation', 'Tampilkan/sembunyikan terjemahan'),
                   style: IconButton.styleFrom(
                     backgroundColor: _showTranslation
                         ? RameenColors.primaryLight
@@ -847,6 +859,8 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                   ),
                 ),
                 IconButton(
+                  tooltip: state.t(
+                      'Toggle furigana', 'Tampilkan/sembunyikan furigana'),
                   onPressed: () => state.setFurigana(!state.showFurigana),
                   icon: Text(
                     'あ',
@@ -858,6 +872,7 @@ class _RadioPlayerScreenState extends State<RadioPlayerScreen> {
                   ),
                 ),
                 IconButton(
+                  tooltip: state.t('Sleep timer', 'Pengatur waktu tidur'),
                   onPressed: () {
                     final next = state.radioSleepMinutes == null ? 15 : null;
                     state.setRadioSleep(next);
@@ -978,6 +993,9 @@ class FloatingMiniRadioBar extends StatelessWidget {
               ),
             ),
             IconButton(
+              tooltip: state.isRadioPlaying
+                  ? state.t('Pause radio', 'Jeda radio')
+                  : state.t('Play radio', 'Putar radio'),
               onPressed: state.toggleRadioPlayPause,
               icon: Icon(
                 state.isRadioPlaying
@@ -987,6 +1005,7 @@ class FloatingMiniRadioBar extends StatelessWidget {
               ),
             ),
             IconButton(
+              tooltip: state.t('Stop radio', 'Hentikan radio'),
               onPressed: state.stopRadio,
               icon: const Icon(Icons.close_rounded, size: 20),
             ),

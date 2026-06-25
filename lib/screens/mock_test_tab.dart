@@ -633,27 +633,35 @@ class _MockExamScreenState extends State<MockExamScreen> {
             RameenCurvedHeader(
               title: widget.modeLabel,
               leading: IconButton(
+                tooltip: AppStateScope.of(context)
+                    .t('Leave mock exam', 'Keluar dari simulasi'),
                 icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
                 onPressed: _confirmExitExam,
               ),
-            trailing: GestureDetector(
-              onTap: () => setState(() => _showFurigana = !_showFurigana),
-              child: Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: _showFurigana
-                      ? Colors.white.withValues(alpha: 0.28)
-                      : Colors.white.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: const Text(
-                  'あ',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 18,
+            trailing: Semantics(
+              button: true,
+              label: AppStateScope.of(context)
+                  .t('Toggle furigana', 'Tampilkan/sembunyikan furigana'),
+              excludeSemantics: true,
+              child: GestureDetector(
+                onTap: () => setState(() => _showFurigana = !_showFurigana),
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: _showFurigana
+                        ? Colors.white.withValues(alpha: 0.28)
+                        : Colors.white.withValues(alpha: 0.1),
+                    shape: BoxShape.circle,
+                  ),
+                  alignment: Alignment.center,
+                  child: const Text(
+                    'あ',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 18,
+                    ),
                   ),
                 ),
               ),
