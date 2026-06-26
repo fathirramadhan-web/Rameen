@@ -252,7 +252,7 @@ class SettingsScreen extends StatelessWidget {
                 title: Text(state.t(
                     'Show Furigana readings', 'Tampilkan bacaan Furigana')),
                 value: state.showFurigana,
-                activeColor: RameenColors.primary,
+                activeTrackColor: RameenColors.primary,
                 onChanged: (v) {
                   state.setFurigana(v);
                   setSheet(() {});
